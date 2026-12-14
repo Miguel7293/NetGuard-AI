@@ -42,7 +42,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 
 ---
 
-## C. Demo 1: la aplicación (Integrante 3, en inglés)
+## C. Demo 1: la aplicación (María Vanesa, en inglés)
 
 1. **Dashboard** (pestaña 1, tema oscuro). Poner el selector de idioma arriba a la derecha en **EN**. Mostrar el indicador *Online*, el tráfico demo que carga por defecto y el panel *Model & system status*, que debe decir **Model version v2**.
    Referencias visuales: `docs/informe/figuras/dashboard.png` (producción, v2) y `docs/capturas/dashboard_en.png` (inglés, v1).
@@ -76,7 +76,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
    > Probado solo en local y con el modelo v1 (TestClient): DNS → `risk 0.97, is_anomaly false`; flujo sospechoso → `risk 1.48, is_anomaly true`. Producción sirve **v2**, con otro umbral y otras severidades, así que los valores cambiarán.
    > **Ensayarlo antes contra producción:** confirmar que el segundo flujo sale como anómalo con el modelo en producción. Si no, buscar una fila con `attack_label` distinto de `normal` en `data/sample/demo_traffic.csv` y usar sus valores.
 
-## D. Demo 2: CI y CD (Integrante 4)
+## D. Demo 2: CI y CD (Cyntia)
 
 1. GitHub → **Actions** → workflow **CI** → último run verde: jobs *Lint & tests* y *Docker build & smoke test*; mostrar el paso de pytest (23 passed) y el artefacto `test-report`.
 2. Workflow **CD - Deploy to Azure** → último run en `main`: job `ci` reutilizado + *Build, push & deploy*; abrir el paso *Smoke test production* (versión del modelo servida) y el environment `production` con la URL.
@@ -86,7 +86,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
    gh run list --workflow cd.yml -L 3
    ```
 
-## E. Demo 3: Continuous Training (Integrante 4)
+## E. Demo 3: Continuous Training (Cyntia)
 
 Estado de partida: ya hubo 3 ciclos en la nube (ver `docs/evidencias/README.md`): v1 → v2 promovido, v2 mantenido, sin datos. **Quedan 8 lotes en `staging/`**, así que `simulate_batches=2` se puede lanzar hasta 4 veces.
 
@@ -117,7 +117,7 @@ set -a; source .env; set +a                       # AZURE_STORAGE_CONNECTION_STR
 Si el challenger **no** se promueve, también sirve como prueba: el champion se mantiene porque el challenger no lo supera en el mismo hold-out. Para forzar un reentrenamiento:
 `gh workflow run retrain.yml -f simulate_batches=1 -f force=true`.
 
-## F. Demo 4: MLflow (Integrante 4)
+## F. Demo 4: MLflow (Cyntia)
 
 La base de MLflow de producción vive en Blob Storage: contenedor `netguard-models`, blob `mlflow/mlflow.db`.
 ```bash
@@ -139,7 +139,7 @@ export AZURE_STORAGE_CONNECTION_STRING='<pegar sin mostrar>'
 Qué mostrar: experimentos y runs (parámetros de la grilla, PR-AUC/ROC-AUC, tiempo de ajuste), el run de drift (`drift_share`, `n_drifted`, `drift_report.json`) y **Models → netguard-anomaly-detector** con sus versiones y cuál es la de producción.
 Al terminar, si hace falta, restaurar la base local: `mv mlruns/mlflow.local.bak.db mlruns/mlflow.db`.
 
-## G. Demo 5: Azure Portal (Integrante 3)
+## G. Demo 5: Azure Portal (Miguel Ángel)
 
 Grupo de recursos **`netguard-rg`** (eastus2):
 1. **Container App `netguard-ai`** (entorno `netguard-env-std`): Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.
