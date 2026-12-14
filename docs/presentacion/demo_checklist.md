@@ -20,7 +20,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
       (También existe en el repo: `data/sample/demo_traffic.csv`.)
 - [ ] Copia local de la base de MLflow de producción (ver sección F) ya descargada y probada.
 - [ ] Capturas de pantalla de respaldo en `docs/presentacion/capturas/` (no se versionan): dashboard con un análisis, `/docs`, los tres workflows en verde, el resumen del run de CT, MLflow (experimentos y Models) y Azure Portal (Container App, revisiones, ACR, Storage).
-- [ ] Abrir `docs/presentacion/NetGuard_AI.pptx` en el equipo de la exposición y revisar que se vean las figuras.
+- [ ] Abrir `docs/presentacion/NetGuard_AI_Moderno.pptx` en el equipo de la exposición y revisar que se vean las figuras.
 
 ## B. 10 minutos antes de empezar
 

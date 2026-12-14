@@ -28,33 +28,48 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{amsmath}
 \usepackage{relsize}
+\usepackage[titles]{tocloft}
+\setlength{\cftsecnumwidth}{2.1em}
+\setlength{\cftsubsecnumwidth}{2.6em}
 
 % ---------------------------------------------------------------- datos ---
 \input{datos.tex}
 
 % -------------------------------------------------------------- estilo ---
-\definecolor{brand}{HTML}{0F4A96}
+\definecolor{navy}{HTML}{14213D}
+\definecolor{accent}{HTML}{D7263D}
+\definecolor{cream}{HTML}{FBF3EE}
+\definecolor{brand}{HTML}{14213D}
 \definecolor{s1}{HTML}{257DE0}
 \definecolor{s2}{HTML}{F47230}
 \definecolor{s3}{HTML}{00B894}
 \definecolor{ink2}{HTML}{666666}
-\definecolor{codebg}{HTML}{F5F7FA}
-\definecolor{rowgray}{HTML}{F3F5F8}
+\definecolor{codebg}{HTML}{F7F5F3}
+\definecolor{rowgray}{HTML}{FBF3EE}
 
-\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection}{0.6em}{}
-\titleformat{\subsection}{\large\bfseries\color{brand!85!black}}{\thesubsection}{0.6em}{}
-\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+% Títulos: azul marino con número y barra de acento en rojo.
+\titleformat{\section}{\Large\bfseries\sffamily\color{navy}}
+  {\textcolor{accent}{\thesection}}{0.6em}{}
+  [\vspace{-0.9ex}{\color{accent}\rule{2.8cm}{1.4pt}}]
+\titleformat{\subsection}{\large\bfseries\sffamily\color{navy}}
+  {\textcolor{accent}{\thesubsection}}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{navy}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{3.2ex plus 1ex minus .2ex}{1.6ex plus .2ex}
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{ink2}NetGuard AI -- Informe técnico}
-\fancyhead[R]{\small\color{ink2}Aprendizaje de Máquina}
-\fancyfoot[C]{\small\thepage}
+\fancyhead[L]{\small\sffamily\color{navy}NetGuard AI \textcolor{accent}{|} \color{ink2}Informe técnico}
+\fancyhead[R]{\small\sffamily\color{ink2}\curso}
+\fancyfoot[C]{\small\sffamily\color{navy}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{accent}\hrule height\headrulewidth width\headwidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\sffamily\color{navy}\thepage}\renewcommand{\headrulewidth}{0pt}}
 
+\arrayrulecolor{navy!70}           % reglas de booktabs en azul marino suave
+\setlength{\heavyrulewidth}{0.9pt}
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\emergencystretch}{3em}  % evita desbordes con nombres largos en \code{}
-\captionsetup{font=small,labelfont={bf,color=brand}}
+\captionsetup{font=small,labelfont={bf,sf,color=accent}}
 \renewcommand{\arraystretch}{1.25}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
@@ -89,32 +104,68 @@
 \begin{document}
 
 \begin{titlepage}
-  \centering
-  \vspace*{1.5cm}
-  {\large \institucion\par}
-  \vspace{0.3cm}
-  {\normalsize Curso: Aprendizaje de Máquina -- Proyecto de la Segunda Unidad\par}
-  \vspace{2.2cm}
-  {\color{brand}\rule{\linewidth}{1.2pt}\par}
-  \vspace{0.4cm}
-  {\Huge\bfseries\color{brand} NetGuard AI\par}
-  \vspace{0.3cm}
-  {\Large Detección inteligente de anomalías en redes informáticas\par}
-  \vspace{0.3cm}
-  {\large Informe técnico de despliegue, mantenimiento e integración continua (MLOps)\par}
-  \vspace{0.2cm}
-  {\color{brand}\rule{\linewidth}{1.2pt}\par}
-  \vspace{1.6cm}
-  \begin{tabular}{r>{\raggedright\arraybackslash}p{11.5cm}}
-    \textbf{Integrantes:} & \integrantes \\[2pt]
-    \textbf{Docente:}     & \docente \\[2pt]
-    \textbf{Repositorio:} & \url{\repourl} \\[2pt]
-    \textbf{Aplicación:}  & \url{\appurl} \\[2pt]
-    \textbf{Video:}       & \url{\videourl} \\
-  \end{tabular}
-  \vfill
-  {\large \fecha\par}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay, x=1cm, y=1cm, shift={(current page.south west)}]
+  % fondo crema
+  \fill[cream] (0,0) rectangle (21,29.7);
+  % haz de líneas onduladas en el borde derecho
+  \foreach \i in {0,...,44} {
+    \pgfmathsetmacro{\op}{0.25+0.6*abs(sin(\i*8))}
+    \draw[accent, line width=0.35pt, opacity=\op]
+      plot[smooth, domain=-0.5:30.2, samples=90, variable=\t]
+      ({17.6 + 0.055*\i + (1.25+0.012*\i)*sin(\t*21 + \i*3.2) - 1.7*exp(-((\t-13.5)/4.2)^2) + 0.9*exp(-((\t-24)/3)^2)}, {\t});
+  }
+  % marca superior
+  \fill[accent] (2.4,27.55) -- (2.62,27.77) -- (2.84,27.55) -- (2.62,27.33) -- cycle;
+  \fill[accent!55] (2.62,27.55) -- (2.79,27.72) -- (2.96,27.55) -- (2.79,27.38) -- cycle;
+  \node[anchor=west, font=\sffamily\bfseries\scriptsize, text=navy] at (3.15,27.55)
+    {A\,P\,R\,E\,N\,D\,I\,Z\,A\,J\,E\ \ D\,E\ \ M\,Á\,Q\,U\,I\,N\,A};
+  \draw[accent, line width=0.5pt] (8.9,27.55) -- (15.4,27.55);
+  % bloque de título
+  \fill[accent] (2.4,19.2) rectangle (2.55,22.75);
+  \node[anchor=north west, inner sep=0pt, font=\sffamily\fontsize{30}{34}\selectfont, text=navy] at (3.1,22.75)
+    {INFORME TÉCNICO};
+  \node[anchor=north west, inner sep=0pt, font=\sffamily\bfseries\fontsize{52}{56}\selectfont, text=navy] at (3.0,21.25)
+    {NETGUARD AI};
+  \node[anchor=north west, inner sep=0pt, text width=12.2cm, font=\sffamily\Large, text=navy] at (3.1,18.3)
+    {Detección inteligente de anomalías en redes informáticas};
+  \node[anchor=north west, inner sep=0pt, text width=11.2cm, align=justify, font=\sffamily\small, text=navy!80] at (3.1,17.1)
+    {Documentación técnica para el equipo de TI que asume la aplicación: herramientas y plataformas,
+     organización del código, despliegue inicial en Microsoft Azure y flujos de mantenimiento,
+     integración, entrega y entrenamiento continuo (MLOps) con GitHub Actions y MLflow.};
+  % autores y datos
+  \node[anchor=north west, inner sep=0pt, text width=12cm, font=\sffamily\small, text=navy] at (2.4,8.6) {%
+    \textbf{Presentado por:}\\[3pt]
+    \integranteA\\ \integranteB\\ \integranteC\\ \integranteD\\[9pt]
+    \textbf{Docente:} \docente\\[2pt]
+    \textbf{Curso:} \curso\ -- \entregable\\[2pt]
+    \fecha};
+  \node[anchor=south west, inner sep=0pt, font=\sffamily\scriptsize, text=ink2, align=left] at (2.4,1.6) {%
+    Repositorio: \url{\repourl}\\[1pt] Aplicación: \url{\appurl}};
+\end{tikzpicture}
 \end{titlepage}
+
+\noindent{\sffamily\bfseries\Large\color{navy}Ficha del proyecto}\par\vspace{2pt}
+\noindent{\color{accent}\rule{2.8cm}{1.4pt}}\par\vspace{10pt}
+\noindent\begin{tabularx}{\linewidth}{>{\bfseries\color{navy}}lL}
+\toprule
+Proyecto      & NetGuard AI -- detección inteligente de anomalías en redes informáticas \\
+Curso         & \curso\ -- \entregable \\
+Docente       & \docente \\
+Integrantes   & \integranteA\newline \integranteB\newline \integranteC\newline \integranteD \\
+Repositorio   & {\small\url{\repourl}} \\
+Aplicación    & {\small\url{\appurl}} \\
+Video         & {\small\url{\videourl}} \\
+Fecha         & \fecha \\
+\bottomrule
+\end{tabularx}
+
+\vspace{8mm}
+\noindent\textbf{Documento dirigido a:} equipo de TI responsable del mantenimiento, la operación y la
+integración de NetGuard AI. Las secciones~\ref{sec:herramientas} a~\ref{sec:flujos} cubren las herramientas,
+la organización del código, el despliegue inicial y los flujos de mantenimiento e integración continua; la
+sección~\ref{sec:pruebas} reúne las pruebas y evidencias de su funcionamiento.
+\newpage
 
 \tableofcontents
 \newpage
@@ -343,9 +394,10 @@ Componentes:
 
 % =====================================================================
 \section{Herramientas, plataformas y aplicaciones necesarias}
+\label{sec:herramientas}
 % =====================================================================
 
-\begin{longtable}{>{\raggedright}p{3.6cm} p{1.9cm} >{\raggedright\arraybackslash}p{9.2cm}}
+\begin{longtable}{>{\raggedright}p{3.6cm} >{\raggedright}p{1.9cm} >{\raggedright\arraybackslash}p{9.2cm}}
 \caption{Herramientas y plataformas para el despliegue, mantenimiento e integración continua.}\label{tab:herramientas}\\
 \toprule
 \textbf{Herramienta} & \textbf{Versión} & \textbf{Uso en el proyecto} \\
@@ -353,7 +405,7 @@ Componentes:
 \toprule
 \textbf{Herramienta} & \textbf{Versión} & \textbf{Uso en el proyecto} \\
 \midrule\endhead
-\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Lenguaje y librerías de ML}}\\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Lenguaje y librerías de ML}}\\*
 Python & 3.11 & Lenguaje de todo el sistema (pipelines, API, pruebas). \\
 scikit-learn & 1.5.2 & Isolation Forest, LOF, Autoencoder (\code{MLPRegressor}), DBSCAN, PCA, preprocesamiento y métricas. \\
 pandas / NumPy / PyArrow & 2.2 / 2.1 / 18.1 & ETL y manejo de logs en CSV/Parquet. \\
@@ -362,24 +414,24 @@ MLflow & 2.19.0 & \emph{Tracking} de experimentos, artefactos y \emph{Model Regi
 SQLAlchemy & 2.0.36 & Motor del \emph{backend} SQLite de MLflow. Fijada explícitamente: con 2.1 MLflow 2.19 falla (ver sección~\ref{sec:troubleshooting}). \\
 azure-storage-blob & 12.24.0 & SDK de Blob Storage usado por \code{netguard.storage}. \\
 Matplotlib & 3.9.3 & Figuras de entrenamiento y de drift. \\
-\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Aplicación}}\\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Aplicación}}\\*
 FastAPI + Uvicorn & 0.115 / 0.32 & API REST, documentación OpenAPI y servidor ASGI. \\
 Chart.js & 4.4.7 & Gráficos del dashboard (CDN). \\
 Docker & 24+ & Empaquetado inmutable del servicio (imagen \code{python:3.11-slim}, usuario no root, \code{HEALTHCHECK}). \\
-\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Integración y entrega continua}}\\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Integración y entrega continua}}\\*
 Git + GitHub & -- & Control de versiones; repositorio \code{\reponame}. \\
 GitHub Actions & -- & Flujos CI (\code{ci.yml}), CD (\code{cd.yml}) y CT (\code{retrain.yml}). \\
 pytest + httpx & 8.3 / 0.28 & Pruebas unitarias, de API y de integración del pipeline. \\
 Ruff & 0.8.4 & Linter y estilo de código. \\
 GitHub CLI (\code{gh}) & 2.x & Configuración de secretos/variables y disparo manual de workflows. \\
-\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Nube: Microsoft Azure (suscripción Azure for Students, región \azregion)}}\\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Nube: Microsoft Azure (suscripción Azure for Students, región \azregion)}}\\*
 Azure Container Apps & -- & Ejecución serverless del contenedor, HTTPS, revisiones, escalado 0--2 réplicas. \\
 Azure Container Registry & Basic & Registro privado de imágenes Docker versionadas (\code{<sha>-m<versión modelo>}). \\
 Azure Blob Storage & StorageV2 LRS & Datos, lotes de logs, modelos, base de datos y artefactos de MLflow. \\
 Log Analytics & -- & Logs del contenedor y métricas de la plataforma. \\
 Azure CLI (\code{az}) & 2.6x & Aprovisionamiento (\code{infra/azure\_setup.sh}) y despliegue desde CD. \\
 Entra ID -- Service Principal & -- & Identidad de GitHub Actions con rol \emph{Contributor} limitado al grupo de recursos. \\
-\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Datos}}\\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Datos}}\\*
 UNSW-NB15 & 2015 & Flujos de red reales de laboratorio con 9 familias de ataques (Moustafa \& Slay, 2015). \\
 \bottomrule
 \end{longtable}
@@ -813,6 +865,7 @@ python -m pipelines.train --upload         # grid search, MLflow, modelo v1 -> p
 
 % =====================================================================
 \section{Flujos de mantenimiento e integración continua}
+\label{sec:flujos}
 % =====================================================================
 
 \subsection{Visión general}

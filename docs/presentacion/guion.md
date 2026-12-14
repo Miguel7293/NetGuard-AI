@@ -1,171 +1,243 @@
 # NetGuard AI: guion de la exposición (≈ 24 min)
 
-- **Diapositivas:** `docs/presentacion/NetGuard_AI.pptx` (18 diapositivas; las notas del orador también traen este resumen).
+**Curso:** Aprendizaje de Máquina · **Docente:** Mayenka Fernández Chambi
+**Equipo:** Miguel Ángel Llusca Surco · Cristian Junior Cunurana Calderón · María Vanesa Yucra Mendoza · Cyntia Mariela Huanca Chahuara
+
+- **Diapositivas:** `docs/presentacion/NetGuard_AI_Moderno.pptx` (21 diapositivas sobre la plantilla del equipo; cada una trae sus notas del orador). Se regenera con `.venv/Scripts/python docs/presentacion/build_slides_moderno.py`. Vista previa: `docs/presentacion/vista_previa/s01.png … s21.png`.
 - **Demo:** pasos y comandos exactos en `docs/presentacion/demo_checklist.md`.
-- **Idioma:** todo en español excepto **la aplicación** (diapositiva 10 y la demo en vivo de la app), que va **en inglés**, como pide la rúbrica.
-- **Cifras:** las de entrenamiento salen de `reports/training_report.json` (modelo v1, Isolation Forest, conjunto de prueba); las del CT en la nube y del modelo v2 que hoy está en producción, de `docs/evidencias/README.md`. Si se reentrena antes de exponer, regenerar las diapositivas (`.venv/Scripts/python docs/presentacion/build_slides.py`) y revisar los números citados aquí.
+- **Idioma:** todo en español excepto **la aplicación** (diapositiva 14 y la demo en vivo de la app), que va **en inglés**, como pide la rúbrica.
+- **Cifras:**
+  - entrenamiento: `reports/training_report.json` (modelo v1, conjunto de prueba);
+  - experimento de tamaño de datos: `reports/experiments/data_size.csv`;
+  - CT en la nube y modelo v2: `docs/evidencias/README.md`;
+  - dataset: el informe (`docs/informe/informe.tex`).
+- **Orden pedido:** (a) enfoque → (b) datos y metodología → (c) modelos, entrenamiento y análisis → aplicación → (d) MLOps y DevOps → pruebas → cierre.
 
-| Bloque | Tiempo | Quién | Rúbrica |
-|---|---|---|---|
-| Introducción, problema y arquitectura | 0:00 – 3:30 | Integrante 1 | — |
-| Datos, modelos, hiperparámetros, resultados y DBSCAN | 3:30 – 10:30 | Integrante 2 | Entrenamiento del modelo (3 pts) |
-| Aplicación + demo en vivo **(English)** | 10:30 – 15:30 | Integrante 3 | Funcionamiento de la app (3 pts) |
-| Despliegue en Azure | 15:30 – 17:30 | Integrante 3 | Despliegue (2 pts) |
-| CI, CD y CT | 17:30 – 20:30 | Integrante 4 | Pipelines de mantenimiento e IC (2 pts) |
-| Pruebas + demo de pipelines y MLflow | 20:30 – 23:00 | Integrante 4 | Pruebas de mantenimiento e IC (2 pts) |
-| Conclusiones y preguntas | 23:00 – 24:00 (+ preguntas) | Integrante 1 | — |
+| Bloque | Diapositivas | Tiempo | Quién | Rúbrica |
+|---|---|---|---|---|
+| Enfoque, problemas y metodología | 1 – 4 | 0:00 – 3:50 | Miguel Ángel Llusca Surco | — |
+| Datos, preparación, modelos, entrenamiento, resultados y DBSCAN | 5 – 13 | 3:50 – 12:40 | Cristian Junior Cunurana Calderón | Entrenamiento del modelo (3 pts) |
+| Aplicación + demo en vivo **(English)** | 14 | 12:40 – 17:00 | María Vanesa Yucra Mendoza | Funcionamiento de la app (3 pts) |
+| Arquitectura y despliegue en Azure | 15 | 17:00 – 18:30 | María Vanesa Yucra Mendoza | Despliegue (2 pts) |
+| DevOps (CI/CD) y MLOps (CT) | 16 – 17 | 18:30 – 20:30 | Cyntia Mariela Huanca Chahuara | Pipelines de mantenimiento e IC (2 pts) |
+| Pruebas en la nube + demo de pipelines y MLflow | 18 | 20:30 – 23:00 | Cyntia Mariela Huanca Chahuara | Pruebas de mantenimiento e IC (2 pts) |
+| Conclusiones, cita y cierre | 19 – 21 | 23:00 – 24:10 (+ preguntas) | Miguel Ángel Llusca Surco | — |
 
-> **Antes de empezar (Integrante 4):** lanzar el Continuous Training para que haya terminado cuando llegue la demo:
-> `gh workflow run retrain.yml -f simulate_batches=2`. **2 minutos antes** de la demo de la app (Integrante 3): abrir la URL de producción para evitar el arranque en frío (~30 s).
-
----
-
-## 0:00 – 0:45 · Diapositiva 1: portada · Integrante 1
-**En pantalla:** portada.
-
-> Buenos días. Somos [nombres] y les presentamos **NetGuard AI**, un sistema que detecta tráfico de red anómalo **sin necesitar etiquetas** y que se mantiene solo en producción gracias a un flujo MLOps en Microsoft Azure. La aplicación está desplegada y la vamos a usar en vivo.
-
-## 0:45 – 2:00 · Diapositiva 2: el problema · Integrante 1
-**En pantalla:** las tres tarjetas y "Nuestra solución".
-
-> Una red mediana genera millones de registros de flujo al día; nadie puede revisarlos a mano. El enfoque supervisado clásico necesita etiquetas, que son caras, y los ataques nuevos nunca las tienen. Además, el tráfico normal cambia con el tiempo, así que un modelo entrenado una sola vez se degrada.
-> Por eso aprendemos cómo es el tráfico **normal** y alertamos lo que se desvía, con tres familias de detectores no supervisados; agrupamos los dispositivos por su patrón de comunicación con DBSCAN, y automatizamos integración, despliegue y reentrenamiento.
-
-## 2:00 – 3:30 · Diapositiva 3: arquitectura · Integrante 1
-**En pantalla:** diagrama; señalar cada caja al nombrarla.
-
-> El flujo va así. Arriba, los sensores dejan lotes horarios de flujos en **Azure Blob Storage**. Un workflow de **GitHub Actions** de entrenamiento continuo hace el ETL, mide el drift, reentrena y enfrenta el modelo actual, el *champion*, contra el nuevo, el *challenger*. Todo queda registrado en **MLflow**.
-> Si el challenger gana, se dispara el workflow de despliegue: construye una imagen Docker, la sube a **Azure Container Registry** y crea una nueva revisión en **Azure Container Apps**, donde los analistas usan el dashboard y la API.
-> Un detalle de diseño: toda la configuración vive en `params.yaml`; cambiar un umbral ahí cambia el comportamiento de los tres pipelines.
-> Le paso la palabra a [Integrante 2] para el modelo.
+> **Antes de empezar (Cyntia):** lanzar el CT para que haya terminado cuando llegue la demo: `gh workflow run retrain.yml -f simulate_batches=2` (quedan 8 lotes en `staging/`).
+> **2 minutos antes de la demo de la app (María Vanesa):** abrir la URL de producción para evitar el arranque en frío (~30 s).
 
 ---
 
-## 3:30 – 4:45 · Diapositiva 4: dataset y ETL · Integrante 2
-**En pantalla:** cifras a la izquierda, pasos del ETL al centro, tabla de particiones a la derecha.
+## (a) Enfoque del proyecto · Miguel Ángel Llusca Surco
 
-> Usamos **UNSW-NB15**: 2,06 millones de flujos reales con nueve familias de ataque. Tomamos un día de referencia, el 22 de enero de 2015, con 120 mil flujos para entrenar, validar y probar (72 mil, 24 mil y 24 mil), y otro día posterior partido en **13 lotes horarios de 15 mil flujos** que simulan los logs que llegan a producción.
-> El ETL valida el esquema, limpia tipos, duplicados y faltantes, normaliza categorías y crea rasgos como el ratio de bytes, bytes por paquete o la clase del puerto destino. Usamos **41 características**: 37 numéricas y 4 categóricas.
-> Excluimos a propósito `sttl`, `dttl` y `ct_state_ttl`, que en este dataset delatan la etiqueta. Y las etiquetas **nunca** se usan para entrenar, solo para evaluar.
-> Fíjense en la tabla: la referencia tiene ~1,5 % de anomalías y los lotes nuevos entre 6 y 9 %. Es un cambio de distribución real que el pipeline de reentrenamiento tiene que detectar.
+### 0:00 – 0:40 · Diapositiva 1: portada
+> Buenos días, profesora Mayenka Fernández y compañeros. Somos Miguel Ángel Llusca, Cristian Cunurana, María Vanesa Yucra y Cyntia Huanca, y presentamos **NetGuard AI**: un sistema que detecta tráfico de red anómalo **sin necesitar etiquetas** y que se mantiene solo en producción gracias a MLOps en Microsoft Azure.
+> Les contaremos cómo enfocamos el proyecto, cómo preparamos los datos, por qué elegimos los modelos y cómo aplicamos MLOps y DevOps. Al final usaremos la aplicación en vivo.
 
-## 4:45 – 6:00 · Diapositiva 5: modelos e hiperparámetros · Integrante 2
-**En pantalla:** las tres tarjetas; la de Isolation Forest resaltada.
+### 0:40 – 1:40 · Diapositiva 2: enfoque del proyecto
+**En pantalla:** las tres cajas Problema / Enfoque / Producto.
+> - **El problema:** en una red hay millones de flujos y los ataques nuevos no tienen firma ni etiqueta.
+> - **Nuestro enfoque:** aprendizaje **no supervisado**. El modelo aprende cómo es el tráfico normal y alerta lo que se desvía, lo que sirve también para ataques nunca vistos.
+> - **El producto** no es un notebook: es una aplicación web con API en producción en Azure, que se mantiene sola con CI/CD, detección de drift y reentrenamiento continuo.
 
-> Comparamos tres familias. **Isolation Forest** aísla puntos con particiones aleatorias: las anomalías se aíslan en pocos cortes. **LOF** compara la densidad local de un flujo con la de sus vecinos. El **autoencoder** reconstruye el flujo y usa el error de reconstrucción como score.
-> Hicimos búsqueda en grilla con **14 configuraciones**: número de árboles, `max_samples` y `max_features` para Isolation Forest; vecinos para LOF; arquitectura y regularización para el autoencoder. Elegimos con **PR-AUC** en validación, porque con ~1,5 % de anomalías la exactitud o incluso el ROC-AUC engañan.
-> El umbral de alerta se calibra maximizando F1 sobre validación, como si fuera el feedback de un analista. Ganó **Isolation Forest con 200 árboles, max_samples 256 y max_features 0,6**.
+### 1:40 – 2:40 · Diapositiva 3: problemas
+> Atacamos cuatro problemas:
+> 1. **Volumen:** nadie revisa millones de flujos a mano.
+> 2. **Sin etiquetas:** los ataques nuevos no las tienen, así que un clasificador supervisado no los conoce.
+> 3. **Drift:** el tráfico cambia y un modelo entrenado una sola vez se degrada.
+> 4. **Operación:** el modelo debe versionarse, probarse, desplegarse y mantenerse como cualquier software.
 
-## 6:00 – 7:30 · Diapositiva 6: resultados · Integrante 2
-**En pantalla:** las cuatro cifras grandes, la tabla y el gráfico de comparación.
-
-> En el conjunto de **prueba**, que el modelo nunca vio: ROC-AUC **0,984**, PR-AUC **0,360**. Ojo, el azar en PR-AUC es la tasa de anomalías, 0,016; estamos unas 23 veces por encima. Detectamos el **69,6 %** de los ataques, y el **41,9 %** de las alertas son ataques reales.
-> El autoencoder queda segundo (PR-AUC 0,231) y LOF no funciona bien en este espacio de alta dimensión (0,035). En validación el PR-AUC fue 0,354 y en prueba 0,360: no hay sobreajuste. El entrenamiento tarda menos de un segundo, lo que permite reentrenar en GitHub Actions.
-
-## 7:30 – 8:30 · Diapositiva 7: resultados por ataque · Integrante 2
-**En pantalla:** recall por categoría (izquierda) y curvas precision-recall (derecha).
-
-> Por familia: *generic* se detecta al 95 %, *shellcode* al 83 %; lo más difícil es *backdoor* (50 %) y *exploits* (55 %), porque se parecen a tráfico legítimo. Sobre tráfico normal solo alertamos el 1,6 %: es la tasa de falsos positivos. A la derecha, las curvas precision-recall confirman que Isolation Forest domina en casi todo el rango.
-
-## 8:30 – 9:30 · Diapositiva 8: tamaño de entrenamiento · Integrante 2
-**En pantalla:** barras de PR-AUC y línea de tiempo de ajuste.
-
-> También medimos cuántos datos hacen falta (`reports/experiments/data_size.csv`). Con Isolation Forest, pasar de 10 mil a 839 mil flujos no mejora el PR-AUC, que se mantiene entre 0,28 y 0,34 (0,331 con 60 mil), pero el tiempo de ajuste sube de 0,54 s a 67,5 s. El autoencoder queda entre 0,15 y 0,22 y tarda hasta 78 s; LOF, que guarda todo el entrenamiento en memoria, solo se midió hasta 60 mil filas y empeora con más datos (de 0,041 a 0,018). Por eso limitamos el entrenamiento a 60 mil filas: igual calidad y reentrenamiento barato.
-
-## 9:30 – 10:30 · Diapositiva 9: DBSCAN · Integrante 2
-**En pantalla:** proyección PCA de los dispositivos y las cifras.
-
-> El segundo objetivo es entender los **dispositivos**. Resumimos cada IP con un perfil de 19 rasgos: volumen, protocolos, servicios, puertos y estados de conexión. DBSCAN no necesita fijar el número de grupos y marca como **ruido** a los dispositivos que no se parecen a ninguno.
-> Con eps 1,2 y min_samples 2, elegidos por silhouette, salen **4 grupos sobre 31 hosts**, silhouette 0,88, y un ARI de 0,81 contra los roles reales de subred: los grupos tienen sentido (servidores, clientes, infraestructura) y los atípicos incluyen los hosts atacantes.
-> Ahora [Integrante 3] les muestra la aplicación, en inglés.
+### 2:40 – 3:50 · Diapositiva 4: metodología CRISP-ML(Q)
+**En pantalla:** tabla fase → qué hicimos → artefacto.
+> No improvisamos el proceso: seguimos **CRISP-ML(Q)** (Studer et al., 2021), que extiende CRISP-DM con aseguramiento de calidad en cada fase y añade una fase final de **monitoreo y mantenimiento**.
+> La tabla muestra, fase por fase, qué hicimos y en qué archivo del repositorio está:
+> - el objetivo y la métrica;
+> - el ETL;
+> - el modelado con grid search;
+> - la evaluación con una compuerta de calidad;
+> - el despliegue con Docker en Azure;
+> - el monitoreo con drift y `retrain.yml`.
+>
+> La automatización que construimos, CI/CD más entrenamiento continuo, corresponde al **nivel 2 de madurez MLOps** descrito por Google. Le paso la palabra a Cristian.
 
 ---
 
-## 10:30 – 11:15 · Diapositiva 10: the application · Integrante 3 (**English**)
-**En pantalla:** captura del dashboard de producción (modelo v2), tabla de endpoints y severidades.
+## (b) Datos: preparación, normalización y metodología · Cristian Junior Cunurana Calderón
 
-> NetGuard AI is a **FastAPI** web service with a SOC-style dashboard, in English and Spanish. A security analyst uploads a flow log, as CSV or Parquet, and gets alerts ranked by risk, traffic statistics and device groups. Everything in the dashboard is also available through a REST API: `/api/analyze` for files, `/api/predict` for real-time scoring, and `/api/model`, `/api/health` and `/api/metrics` for operations.
-> Each flow gets a **risk score** where 1.0 is the decision threshold. Above it, the flow is an alert: *medium* from 1.0, *high* from 1.4 and *critical* from 1.7.
-> This screenshot is production today, serving **model v2**, which was promoted automatically by our continuous-training pipeline. On the demo traffic it catches **89.9 %** of the labelled attacks (model v1 caught 77.2 %), and **58.9 %** of its alerts are real attacks. Let's see it live.
+### 3:50 – 4:40 · Diapositiva 5: dataset UNSW-NB15
+> Usamos **UNSW-NB15**, de UNSW Canberra (2015): **2,06 millones de flujos** reales con 49 atributos extraídos con Argus y Bro/Zeek.
+> Solo el **4,8 %** son ataques, de **9 familias**: DoS, exploits, reconocimiento, backdoor y otras. Es un problema muy desbalanceado. El dataset trae etiquetas, pero solo las usamos para evaluar.
 
-## 11:15 – 15:30 · Live demo of the application · Integrante 3 (**English**)
+### 4:40 – 5:40 · Diapositiva 6: partición temporal
+**En pantalla:** las dos filas de bloques.
+> La partición es **temporal**:
+> - **Día base, 22 de enero de 2015** (1,4 % de ataques): tomamos una muestra de 120 mil flujos, 72 mil para entrenar, 24 mil para validar y 24 mil para la prueba final.
+> - **18 de febrero** (8,2 % de ataques): lo dividimos en **13 lotes horarios de 15 mil flujos**, que simulan los logs que llegan a producción y alimentan el reentrenamiento.
+>
+> Así evaluamos como en la vida real y evitamos la fuga temporal. Y lo repito: **las etiquetas nunca se usan para entrenar**.
+
+### 5:40 – 7:10 · Diapositiva 7: preparación y normalización
+**En pantalla:** los 6 pasos y el gráfico de `sbytes`, antes y después.
+> La preparación tiene seis pasos:
+> 1. **Validación:** revisamos el esquema y quitamos inválidos y duplicados.
+> 2. **Ingeniería de características:** razones de bytes y paquetes, bytes por paquete y clase del puerto destino.
+> 3. **Exclusión de fuga:** quitamos a propósito `sttl`, `dttl` y `ct_state_ttl`, artefactos del laboratorio que revelan la etiqueta, además de los números de secuencia TCP aleatorios y las IP y puertos crudos.
+> 4. **log1p:** bytes, paquetes y cargas tienen colas larguísimas, como se ve en el gráfico de `sbytes` de arriba.
+> 5. **z-score:** LOF, DBSCAN y el autoencoder usan distancias, así que necesitan la misma escala.
+> 6. **One-hot** con categorías fijas.
+>
+> ¿En qué metodología se basa? No es una metodología propia: es la **fase de preparación de CRISP-ML(Q)**, con técnicas estándar justificadas por la distribución de los datos.
+> Un detalle importante: el `ColumnTransformer` va **dentro del modelo** y se ajusta solo con train. Así no hay fuga ni diferencia entre entrenamiento y servicio (*training-serving skew*). En total usamos **37 variables numéricas y 4 categóricas**.
+
+---
+
+## (c) Modelos: por qué, entrenamiento y análisis · Cristian Junior Cunurana Calderón
+
+### 7:10 – 8:10 · Diapositiva 8: ¿por qué estos modelos?
+> Comparamos tres detectores con ideas distintas, más un algoritmo de agrupamiento:
+> - **Isolation Forest** (Liu, 2008): aísla puntos con cortes aleatorios, y lo raro se aísla en pocos cortes. Escala de forma lineal y no depende de distancias.
+> - **LOF** (Breunig, 2000): compara la densidad local de un flujo con la de sus vecinos.
+> - **Autoencoder:** reconstruye el flujo y usa el error como puntaje; capta relaciones no lineales.
+> - **DBSCAN** (Ester, 1996), para los dispositivos: agrupa sin fijar el número de grupos y marca como ruido a los dispositivos atípicos.
+>
+> La última columna muestra el riesgo de cada uno, que comprobamos en los resultados.
+
+### 8:10 – 9:10 · Diapositiva 9: entrenamiento
+> - **Grid search** con **14 configuraciones**: 8 de Isolation Forest, 2 de LOF y 4 del autoencoder. Para DBSCAN, eps y min_samples se eligieron por silhouette.
+> - **Selección por PR-AUC** en validación, porque con 1,6 % de ataques el ROC-AUC y la exactitud engañan.
+> - **Umbral** calibrado maximizando F1 en validación, simulando el feedback del analista. El puntaje se normaliza a un **riesgo** donde 1,0 es el umbral.
+>
+> Ganó **Isolation Forest con 200 árboles, max_samples 256 y max_features 0,6**.
+
+### 9:10 – 10:10 · Diapositiva 10: resultados en prueba
+> En el conjunto de **prueba**, que el modelo nunca vio:
+> - ROC-AUC **0,984** y PR-AUC **0,360**, unas **22,6 veces el azar** (el azar es la tasa de ataques).
+> - Detectamos el **69,6 %** de los ataques.
+> - El **41,9 %** de las alertas son ataques reales.
+> - Solo hay **1,6 %** de falsas alarmas sobre tráfico normal.
+>
+> El autoencoder queda segundo (PR-AUC 0,231) y LOF casi en el azar (0,035). Además, el modelo se entrena en menos de un segundo.
+
+### 10:10 – 11:00 · Diapositiva 11: análisis del modelo
+> A la izquierda, las curvas precision-recall: Isolation Forest domina casi todo el rango. A la derecha, el recall por familia: *generic* se detecta al 95 %, y lo más difícil es *backdoor*, al 50 %, porque se parece a tráfico legítimo.
+> **¿Por qué falla LOF?** Muchos ataques de UNSW-NB15 son flujos masivos y repetitivos que forman **regiones densas**; para un método basado en densidad local, no son raros.
+> El **autoencoder** ordena bien (ROC-AUC 0,930), pero con su umbral detecta menos (recall 22,5 %), porque aprende a reconstruir parte de esos ataques repetitivos.
+
+### 11:00 – 11:50 · Diapositiva 12: ¿más datos, mejor modelo?
+> Medimos si más datos mejoran el modelo:
+> - **Isolation Forest:** pasar de 60 mil a 839 mil flujos deja el PR-AUC casi igual (0,331 frente a 0,344), pero el ajuste es **23,6 veces más lento**.
+> - **LOF:** empeora con más datos (0,041 → 0,018).
+> - **Autoencoder:** no mejora (entre 0,15 y 0,22).
+>
+> Por eso limitamos el entrenamiento a **60 000 filas**: la misma calidad y un reentrenamiento barato en GitHub Actions.
+
+### 11:50 – 12:40 · Diapositiva 13: dispositivos con DBSCAN
+> Segundo objetivo: entender los **dispositivos**. Cada IP se resume con un perfil de 19 rasgos.
+> DBSCAN encuentra **4 grupos**, con silhouette **0,882** y un ARI de **0,81** frente a los roles reales de subred.
+> Lo más interesante: **los 4 hosts atacantes quedan aislados como dispositivos atípicos** sin haber visto ninguna etiqueta. Ahora María Vanesa presenta la aplicación, en inglés.
+
+---
+
+## Aplicación (EN INGLÉS) · María Vanesa Yucra Mendoza
+
+### 12:40 – 13:20 · Diapositiva 14: the application (**English**)
+**En pantalla:** captura del dashboard de producción (modelo v2) y lista de funciones.
+> NetGuard AI is a **FastAPI** web service with a SOC-style dashboard, running on Azure Container Apps. A security analyst uploads a flow log, as CSV or Parquet, and gets alerts ranked by a **risk score**. A risk of 1.0 is the decision threshold: *medium* from 1.0, *high* from 1.4 and *critical* from 1.7.
+> The dashboard shows the traffic overview, alerts by service, device groups and the model and system status. Everything is also available through a REST API, `/api/predict` and `/api/analyze`, documented at `/docs`. And it is bilingual, English and Spanish.
+> This screenshot is production today, serving **model v2**, which our continuous-training pipeline promoted automatically. On the demo traffic it catches **89.9 %** of the labelled attacks (model v1 caught 77.2 %), and **58.9 %** of its alerts are real attacks. Let's see it live.
+
+### 13:20 – 17:00 · Live demo of the application (**English**)
 **En pantalla:** navegador → dashboard de producción (checklist, sección C).
 
-1. **Dashboard (≈ 45 s).**
-   > This is the production app running on Azure Container Apps. The status at the top says the API is online, and I can switch the interface between English and Spanish here. When it starts, the dashboard shows demo traffic. On the right, the *Model & system status* panel shows the model being served, **version 2**, with its test metrics and service counters.
-2. **Download the sample and analyze it (≈ 1 min 30 s).** Botón *Sample file* (o `/api/sample`), luego *Upload CSV / Parquet* → *Analyze*.
-   > The app ships a sample log in the raw UNSW-NB15 format. I'll upload it… In about a second we get the summary: number of flows, alerts and alert rate, how many devices and groups were found, and how many outlier devices. This sample has analyst labels, so the app also reports recall and precision on this file. The model never sees those labels; they are only used to evaluate it. Here: about 90 % of the attacks detected, and about 59 % of the alerts are real attacks.
-   > Here is the traffic overview, normal versus anomalous flows every five minutes, and the alerts by service or protocol. Below, the recent alerts, sorted by risk, with severity, source, destination and service; that's where an analyst starts the investigation. Then the traffic breakdown, the DBSCAN device groups and the devices table, with outlier devices first. With *Export report* the analyst can download the analysis.
-3. **Swagger (≈ 45 s).** Abrir `/docs` → `POST /api/predict` → *Try it out* → *Execute*.
-   > The API is documented automatically with OpenAPI. Any system, for example a SIEM, can integrate with it. Each flow returns an anomaly score, the risk, whether it is an anomaly, the severity and the model version.
-4. **curl (≈ 1 min).** Terminal: los dos `curl` de la sección C del checklist.
-   > From the command line: a normal DNS query gets a risk below 1, so no alert. A flow that sends a megabyte with no response and an unfinished TCP state gets a risk above 1 and is flagged as an anomaly. And `/api/model` shows the metadata of the model in production: its type, hyper-parameters, threshold and test metrics, the same ones we presented.
+1. **Dashboard (≈ 40 s).**
+   > This is the production app. The status at the top says the API is online, and I can switch the interface between English and Spanish here. On the right, the *Model & system status* panel shows the model being served, **version 2**, with its test metrics and service counters.
+2. **Sample file + Analyze (≈ 1 min 20 s).** Botón *Sample file* (o `/api/sample`), luego *Upload CSV / Parquet* → *Analyze*.
+   > The app ships a sample log in the raw UNSW-NB15 format. I'll upload it… We get the summary: flows analyzed, alerts raised, critical alerts, outlier devices and traffic volume. This sample has analyst labels, so the app also reports recall and precision. The model never sees those labels: about 90 % of the attacks are detected, and about 59 % of the alerts are real attacks.
+   > Here is the traffic overview, normal versus anomalous flows every five minutes, and the alerts by service. Below, the recent alerts, sorted by risk, with severity, source, destination and service; that's where an analyst starts the investigation. Then come the DBSCAN device groups and the devices table, with outlier devices first. With *Export report*, the analyst can download the analysis.
+3. **Swagger (≈ 40 s).** Abrir `/docs` → `POST /api/predict` → *Try it out* → *Execute*.
+   > The API is documented automatically with OpenAPI, so any system, for example a SIEM, can integrate with it. Each flow returns an anomaly score, the risk, whether it is an anomaly, the severity and the model version.
+4. **curl (≈ 1 min).** Terminal: los `curl` de la sección C del checklist.
+   > From the command line: a normal DNS query gets a low risk, so no alert; a flow that sends a megabyte with no response gets a higher risk and is flagged. And `/api/model` shows the metadata of the production model: type, hyper-parameters, threshold and metrics.
 
-> *Plan B:* si la app no responde, seguir con `http://localhost:8000` (`uvicorn app.main:app`) o con las capturas (checklist, sección H).
-
-## 15:30 – 17:30 · Diapositiva 11: despliegue en Azure · Integrante 3
-**En pantalla:** diapositiva 11 (≈ 1 min) y después **Azure Portal** (≈ 1 min, checklist sección G).
-
-> Volvemos al español. La aplicación corre en **Azure Container Apps**: un contenedor Docker con HTTPS público, revisiones versionadas y escalado a cero para no gastar crédito cuando no se usa. Por eso la primera petición puede tardar unos segundos.
-> La imagen se guarda en **Azure Container Registry** con un tag que une el commit y la versión del modelo. Los datos y el modelo de producción viven en **Blob Storage**, y los logs en **Log Analytics**. La imagen se construye sobre `python:3.11-slim`, con usuario no root y healthcheck, y el endpoint `/api/health` dice qué versión del modelo se está sirviendo.
-> *[Portal]* Aquí está el grupo de recursos: la Container App con sus revisiones, una por despliegue; el registro con los tags; y el storage con los datos entrantes y el modelo en producción. Nada de esto se configuró a mano después del aprovisionamiento inicial: todo lo despliega GitHub Actions. [Integrante 4] les cuenta cómo.
+> *Plan B:* si la app no responde, usar `http://localhost:8000` (`uvicorn app.main:app`) o las capturas (checklist, sección H).
 
 ---
 
-## 17:30 – 18:30 · Diapositiva 12: CI · Integrante 4
-**En pantalla:** diapositiva 12.
+## (d) MLOps y DevOps
 
-> **Integración continua** corre en cada pull request y en cada push a ramas de trabajo. Primero `ruff` para el estilo; luego **23 pruebas** con pytest: ETL, modelos, drift, DBSCAN, almacenamiento, la API y el pipeline de reentrenamiento completo. Una de ellas es un **quality gate**: si el modelo no supera tres veces el PR-AUC del azar, el build falla.
-> Después se construye la imagen Docker y se prueba **el contenedor real** con curl: health, predict, analyze y el dashboard. Un cambio que rompe la aplicación nunca llega a `main`.
+### 17:00 – 18:30 · Diapositiva 15: arquitectura en Azure · María Vanesa Yucra Mendoza
+**En pantalla:** diagrama (≈ 50 s) y después **Azure Portal** (≈ 40 s, checklist sección G).
+> Volvemos al español. El recorrido es este:
+> - Los logs del sensor llegan a **Blob Storage**.
+> - **GitHub Actions** ejecuta el entrenamiento continuo: ETL, drift y reentrenamiento.
+> - **MLflow** registra experimentos y versiones, y el modelo de producción queda en Blob.
+> - El pipeline de CI/CD construye una imagen Docker con ese modelo, la sube a **Azure Container Registry** y despliega una nueva revisión en **Azure Container Apps**, que es lo que usan los analistas.
+> - Los logs del contenedor van a **Log Analytics**.
+>
+> *[Portal]* Aquí están el grupo de recursos, la Container App con una revisión por despliegue, el registro con los tags `<sha>-m<versión>` y el storage con los datos entrantes y el modelo. Cyntia explica cómo se automatiza todo.
 
-## 18:30 – 19:15 · Diapositiva 13: CD · Integrante 4
-**En pantalla:** diapositiva 13.
+### 18:30 – 19:30 · Diapositiva 16: DevOps, CI/CD · Cyntia Mariela Huanca Chahuara
+> - **Integración continua** (`ci.yml`): en cada cambio corren ruff, **23 pruebas** (ETL, modelos, drift, API y el pipeline de reentrenamiento completo), una **compuerta de calidad** que exige que el modelo supere ampliamente al azar y un smoke test del contenedor Docker real.
+> - **Despliegue continuo** (`cd.yml`): cada push a `main` construye la imagen con el modelo de producción, la sube a ACR, crea una revisión nueva y verifica en producción que se sirve la versión esperada.
+> - **Infraestructura como código:** `infra/azure_setup.sh` la crea de forma reproducible.
+> - **Secretos:** viven en GitHub Secrets, nunca en el repositorio.
 
-> **Despliegue continuo**: cada push a `main` vuelve a pasar CI, descarga el modelo de producción desde Blob, construye y sube la imagen a ACR y crea una revisión nueva en Container Apps. Al final hace un smoke test **contra producción**: espera a que `/api/health` sirva exactamente la versión del modelo publicada; si no, el despliegue falla. Nunca corren dos despliegues a la vez.
+### 19:30 – 20:30 · Diapositiva 17: MLOps, entrenamiento continuo · Cyntia Mariela Huanca Chahuara
+> El corazón del mantenimiento es `retrain.yml`, que corre cada lunes o a demanda:
+> 1. Toma los lotes nuevos y los pasa por el **mismo ETL**.
+> 2. Mide **drift de datos** con PSI y Kolmogorov-Smirnov.
+> 3. Mide **drift de predicción**: si la tasa de alertas supera el doble de la esperada.
+> 4. Si hay drift, **reentrena con una ventana autolimpiada**, que excluye los flujos que el campeón ya marcó como alerta para no aprender ataques como normales.
+> 5. Compara **champion y challenger** en el mismo hold-out. El challenger solo se promueve si iguala o supera el PR-AUC y pasa un mínimo de 0,30.
+> 6. Si gana, recibe el alias `champion` en el registro de MLflow y se **redespliega automáticamente**.
 
-## 19:15 – 20:30 · Diapositiva 14: CT · Integrante 4
-**En pantalla:** diapositiva 14.
+### 20:30 – 23:00 · Diapositiva 18: pruebas del CT en la nube + demo · Cyntia Mariela Huanca Chahuara
+**En pantalla:** tabla de los 3 ciclos (≈ 1 min) y después GitHub Actions y MLflow (≈ 1 min 30 s, checklist secciones D, E y F).
+> Así probamos el mantenimiento: con **tres ciclos reales** de GitHub Actions contra Azure.
+> - **Ciclo 1**, con 2 lotes: solo 4 de 41 variables derivaron, pero la tasa de alertas fue **4,24 veces** la esperada. El pipeline reentrenó y el challenger ganó en el mismo hold-out, **0,5015 frente a 0,4786**. Se **promovió la versión 2** y se redesplegó sola.
+> - **Ciclo 2**, con 3 lotes: sin drift y con un ratio de 1,68, así que se mantuvo la versión 2.
+> - **Ciclo 3**, sin datos nuevos: no hizo nada.
+>
+> El efecto se ve en la aplicación: el recall en el tráfico demo pasó de **77,2 % a 89,9 %**. Cada redespliegue pasó las 23 pruebas, y resolvimos 3 incidencias de despliegue: el sufijo de revisión y el entorno *express*, que no podía descargar del ACR privado.
 
-> El corazón del mantenimiento es el **entrenamiento continuo**. Corre cada lunes o a demanda. Toma los lotes nuevos, los pasa por el mismo ETL y mide dos tipos de drift. **Drift de datos**: PSI y Kolmogorov-Smirnov por característica; si más del 30 % deriva, hay drift. **Drift de predicción**: si la tasa de alertas supera el doble de la esperada.
-> Si hay drift, reentrena con una ventana de los 3 lotes más recientes y enfrenta **champion contra challenger sobre el mismo hold-out**. El challenger solo se promueve si iguala o supera el PR-AUC del champion y pasa un mínimo de 0,3. Si gana, se registra en MLflow, se sube a producción y el workflow llama a CD: el modelo nuevo queda desplegado sin intervención humana.
+Demo en vivo:
+1. **CI/CD (≈ 30 s):** último run verde de *CD - Deploy to Azure*, con los jobs de CI y el paso *Smoke test production*.
+2. **CT (≈ 40 s):** el run lanzado al inicio.
+   > Al comenzar la exposición lanzamos este run, el cuarto ciclo, con dos lotes nuevos. Aquí se publicaron los lotes; aquí están el reporte de drift y la decisión.
+   > [Si se promovió:] Se disparó el redespliegue, y `/api/health` ya responde la versión nueva.
+   > [Si no:] Producción no cambió, que es justo lo que queremos cuando el challenger no es mejor.
 
-## 20:30 – 21:15 · Diapositiva 15: pruebas · Integrante 4
-**En pantalla:** tabla de los 3 ciclos de CT en la nube, tabla de pruebas y cifras.
-
-> Así probamos que esto funciona. Las 23 pruebas automáticas cubren cada pieza, incluida una prueba de integración que ejecuta el pipeline de reentrenamiento de punta a punta. Y lo probamos **en la nube**, con tres ciclos reales de GitHub Actions contra Azure:
-> - **Ciclo 1**, con 2 lotes nuevos: solo 4 de 41 características derivaron, pero la tasa de alertas fue **4,24 veces** la esperada, o sea, drift de predicción. El pipeline reentrenó y, en el mismo hold-out, el challenger sacó PR-AUC **0,5015** frente a **0,4786** del champion. Se **promovió la versión 2**, se redesplegó sola y `/api/health` confirmó la versión 2.
-> - **Ciclo 2**, con 3 lotes: sin drift de datos y un ratio de alertas de 1,68, por debajo del límite de 2. Se mantuvo la versión 2, sin reentrenar.
-> - **Ciclo 3**, sin lotes nuevos: no hizo nada.
-> El efecto se ve en la aplicación: sobre el tráfico demo, la versión 1 detectaba el 77,2 % de los ataques y la versión 2 el **89,9 %**, con 58,9 % de precisión. Todo está documentado en `docs/evidencias/README.md`.
-
-## 21:15 – 23:00 · Diapositiva 16 → demo de pipelines y MLflow · Integrante 4
-**En pantalla:** diapositiva 16 unos segundos; luego GitHub Actions y MLflow (checklist, secciones D, E y F).
-
-1. **CI (≈ 20 s):** último run verde, los dos jobs, "23 passed".
-2. **CD (≈ 20 s):** último run en `main`, paso *Smoke test production* y el environment `production`.
-3. **CT (≈ 45 s):** el run lanzado al inicio (`gh workflow run retrain.yml -f simulate_batches=2`; quedan 8 lotes en `staging/`). Si no se lanzó, mostrar el run del ciclo 1 (49240685981).
-   > Al comenzar la exposición lanzamos este run, el cuarto ciclo, con dos lotes nuevos simulados. Aquí se publicaron los lotes; aquí está el reporte de drift: cuántas características derivaron y la tasa de alertas frente a la esperada; aquí la decisión y la comparación champion contra challenger. [Si se promovió:] Como el challenger ganó, se disparó el redespliegue: este job es el workflow de CD, y si consultamos `/api/health` ya responde la versión nueva. [Si no:] El challenger no superó al champion, así que producción no cambió, que es justo lo que queremos.
-4. **MLflow (≈ 20 s):** `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`.
-   > En MLflow queda cada experimento con sus parámetros y métricas, y en el registro de modelos cada versión de `netguard-anomaly-detector`, con la que está en producción marcada.
-
-> *Plan B:* si el run de CT sigue corriendo, mostrar los pasos ya terminados y el último run verde anterior.
+   *Si no se lanzó, mostrar el ciclo 1: https://github.com/Miguel7293/NetGuard-AI/actions/runs/49240685981*
+3. **MLflow (≈ 20 s):** `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db` → *Models → netguard-anomaly-detector*, con el alias `champion` en la versión 2.
 
 ---
 
-## 23:00 – 24:00 · Diapositivas 17 y 18: conclusiones y cierre · Integrante 1
-**En pantalla:** diapositiva 17 y después la 18.
+## Cierre · Miguel Ángel Llusca Surco
 
-> En resumen: elegimos un detector no supervisado entre tres familias y 14 configuraciones, con ROC-AUC de 0,984 y casi el 70 % de los ataques detectados en prueba; lo servimos en una aplicación web y una API en Azure, y lo mantenemos con CI, CD y entrenamiento continuo que detecta drift y solo promueve un modelo cuando es mejor. Eso ya pasó en la nube: el pipeline promovió y desplegó solo la versión 2, que detecta el 89,9 % de los ataques del tráfico demo.
-> Limitaciones: la precisión de alertas es moderada (42 % en la prueba de v1, 59 % de v2 en el tráfico demo), así que el analista sigue revisando falsos positivos, y el umbral se calibró con etiquetas de validación; en una empresa vendrían del feedback del SOC. Como trabajo futuro: capturar ese feedback en el dashboard y entrenar detectores por grupo de dispositivos.
-> Muchas gracias. ¿Preguntas?
+### 23:00 – 23:45 · Diapositiva 19: conclusiones
+> En resumen, construimos un **sistema de detección de intrusiones no supervisado** que está en producción y se mantiene solo: Isolation Forest con ROC-AUC 0,984 y PR-AUC 0,360, y un entrenamiento continuo que ya promovió y desplegó la versión 2 sin intervención.
+> **Limitaciones:**
+> - Es un IDS, no un IPS: alerta, pero no bloquea.
+> - No identifica el tipo de ataque.
+> - La ingesta es simulada con lotes del dataset.
+>
+> **Trabajo futuro:** feedback del analista en el dashboard, un clasificador de familias de ataque e ingesta en *streaming*.
+
+### 23:45 – 24:00 · Diapositiva 20: cita
+> Nos quedamos con un hallazgo: **más datos no siempre significan un mejor modelo**. Medimos antes de escalar, y eso nos dio un reentrenamiento rápido y barato.
+
+### 24:00 – 24:10 · Diapositiva 21: gracias · todo el equipo
+> Muchas gracias. La aplicación está en la URL de la diapositiva y el código en GitHub. ¿Preguntas?
 
 ---
 
 ## Preguntas probables (respuestas cortas)
 
 - **¿Por qué no supervisado si el dataset tiene etiquetas?** En una red real no hay etiquetas y los ataques nuevos no se parecen a los conocidos. Usamos las etiquetas solo para medir y calibrar el umbral.
-- **¿Por qué PR-AUC y no accuracy?** Con ~1,5 % de anomalías, un modelo que dice "todo normal" tiene 98,5 % de accuracy. PR-AUC mide la calidad de las alertas.
-- **¿Por qué LOF rinde tan poco?** Se basa en distancias, que pierden contraste en alta dimensión con variables muy sesgadas, y en modo novelty se limita a 15 mil filas en memoria.
-- **¿Qué pasa si el reentrenamiento produce un modelo peor?** No se promueve: champion y challenger se comparan en el mismo hold-out y además hay un PR-AUC mínimo de 0,3.
-- **¿Cuánto cuesta?** Container Apps escala a cero; el entrenamiento tarda segundos en los runners gratuitos de GitHub.
-- **¿Cómo se versiona todo?** El tag de la imagen une el commit con la versión del modelo; MLflow guarda parámetros, métricas y el registro de versiones; `/api/health` expone la versión servida.
+- **¿Por qué PR-AUC y no accuracy?** Con ~1,6 % de ataques, un modelo que dice "todo normal" tiene ~98 % de accuracy. PR-AUC mide la calidad de las alertas.
+- **¿Qué metodología siguieron?** CRISP-ML(Q) (Studer et al., 2021). La preparación de datos es su fase 2, con técnicas estándar (log1p, z-score, one-hot) justificadas por la distribución.
+- **¿Por qué rinde tan poco LOF?** Los ataques masivos y repetitivos forman regiones densas, así que no son "raros locales". Además, en modo novelty guarda en memoria hasta 15 000 filas.
+- **¿Qué pasa si el reentrenamiento produce un modelo peor?** No se promueve: champion y challenger se comparan en el mismo hold-out y hay un PR-AUC mínimo de 0,30. En pruebas locales hubo dos rechazos (0,4206 frente a 0,4786 y 0,3849 frente a 0,5112).
+- **¿Qué es la ventana autolimpiada?** Al reentrenar se excluyen los flujos que el campeón ya marcó como alerta (2 054 de 18 000 en el ciclo 1), para no enseñarle ataques como "normales".
+- **¿Cuánto cuesta?** Container Apps escala a cero, y el entrenamiento tarda segundos en los runners gratuitos de GitHub.
+- **¿Cómo se versiona todo?** El tag de la imagen une el commit con la versión del modelo; MLflow guarda parámetros, métricas y versiones (alias `champion`); `/api/health` expone la versión servida.
