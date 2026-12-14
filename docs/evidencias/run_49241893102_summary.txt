@@ -1,0 +1,4 @@
+drift: 0/41 features (0%) dataset_drift=False
+champion on new data: pr_auc=0.5502 alert_rate=0.136 (expected 0.081, x1.7) prediction_drift=False
+decision: keep champion (no drift)
+Set output 'promoted'

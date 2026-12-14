@@ -150,7 +150,7 @@ los procedimientos operativos (\emph{runbook}).
 
 \begin{table}[H]
 \centering\small
-\caption{Resultados principales del modelo en producción (versión inicial, partición de prueba).}
+\caption{Resultados del modelo inicial v1 (Isolation Forest, partición de prueba de referencia).}
 \label{tab:resumen}
 \begin{tabular}{lr@{\hspace{2.2em}}lr}
 \toprule
@@ -164,6 +164,15 @@ Hosts atacantes aislados por DBSCAN & 4 de 4 & Pruebas automatizadas & 23 / 23 \
 \end{tabular}
 \end{table}
 
+\paragraph{Modelo vigente en producción: v2.} El primer ciclo de entrenamiento continuo en la nube
+detectó \emph{prediction drift} en el tráfico nuevo, reentrenó y \textbf{promovió automáticamente la
+versión 2} (Isolation Forest reentrenado con la referencia + 2 lotes recientes; holdout común PR-AUC
+0.5015 frente a 0.4786 del v1), que fue redesplegada sin intervención manual
+(sección~\ref{sec:pruebas}). Sobre el tráfico de demostración del dashboard (3\,000 flujos del
+18-02-2015 con etiquetas solo para evaluar), el recall pasó de \textbf{77.2\% (v1) a 89.9\% (v2)}, con una
+precisión de alertas de $\approx$ 58.9\%. En su propia partición de prueba (referencia + lotes recientes) el v2 reporta
+ROC-AUC 0.973, PR-AUC 0.502, recall 0.852 y precisión 0.448.
+
 % =====================================================================
 \section{Descripción funcional de la aplicación}
 % =====================================================================
@@ -176,11 +185,14 @@ ataques nuevos no tienen etiquetas, se requiere un enfoque \textbf{no supervisad
 comportamiento normal y señale lo que se aparta de él.
 
 \subsection{Funcionalidades}
+NetGuard AI es un \textbf{detector} (IDS), no un sistema de prevención: genera alertas
+(``\emph{Alerta generada}'') para que un analista las investigue, pero \textbf{no bloquea} tráfico.
 \begin{enumerate}
   \item \textbf{Análisis de registros de tráfico}: carga de archivos CSV/Parquet con flujos de red
         (formato Argus/Zeek de UNSW-NB15) desde el dashboard o vía API.
   \item \textbf{Detección de anomalías}: cada flujo recibe un \emph{risk score} (1.0 = umbral de decisión)
-        y una severidad \code{medium}, \code{high} o \code{critical}.
+        y una severidad \code{medium} ($\geq$ 1.0), \code{high} ($\geq$ 1.4) o \code{critical} ($\geq$ 1.7),
+        configurable en \code{params.yaml} (\code{alerts.severity}).
   \item \textbf{Agrupamiento de dispositivos}: perfiles por host y clustering DBSCAN; los hosts que no
         encajan en ningún grupo (ruido de DBSCAN) se reportan como \emph{outlier devices}.
   \item \textbf{Alertas}: tabla priorizada por riesgo con origen, destino, protocolo, servicio y volumen.
@@ -190,10 +202,22 @@ comportamiento normal y señale lo que se aparta de él.
         herramientas.
 \end{enumerate}
 
+\paragraph{Dashboard.} Interfaz web de estilo SOC con tema oscuro y \textbf{bilingüe} (español/inglés: selector
+ES/EN en la cabecera o parámetro \code{?lang=es} en la URL; la preferencia se recuerda en el navegador).
+Contiene: indicadores clave (flujos analizados, alertas y su porcentaje, alertas críticas con desglose por
+severidad, dispositivos atípicos y volumen de tráfico); recall y precisión de las alertas cuando el archivo
+trae etiquetas (solo para evaluar, el modelo no las ve); resumen de tráfico normal frente a anómalo en
+ventanas de 5 minutos; alertas por servicio o protocolo; alertas recientes ordenadas por riesgo, con
+severidad, origen, destino y estado \emph{Alerta generada}; estado del modelo (versión, tipo, datos de
+entrenamiento, umbral, métricas de prueba) y del sistema (contadores del servicio, salud de la API);
+desglose por protocolo y servicio; grupos de dispositivos de DBSCAN con su tabla; \textbf{búsqueda por IP}
+en alertas y dispositivos; carga de archivos CSV/Parquet, descarga de un archivo de ejemplo y
+\textbf{exportación del reporte en CSV}.
+
 \begin{figure}[H]
   \centering
   \figura{0.93\linewidth}{figuras/dashboard.png}
-  \caption{Dashboard de NetGuard AI en producción (interfaz en inglés).}
+  \caption{Dashboard de NetGuard AI en producción con el modelo v2 (vista en inglés; disponible también en español con \code{?lang=es}).}
   \label{fig:dashboard}
 \end{figure}
 
@@ -444,7 +468,7 @@ NetGuard-AI/
 \code{drift.psi\_threshold}, \code{max\_drift\_share} & PSI > 0.25 marca una variable; > 30\% de variables = drift del dataset. \\
 \code{drift.max\_alert\_rate\_ratio} & Prediction drift: tasa de alertas > 2$\times$ la esperada. \\
 \code{promotion.metric}, \code{min\_metric} & Métrica de promoción (PR-AUC) y piso de calidad (0.30). \\
-\code{alerts.severity} & Umbrales de riesgo para \code{medium} (1.0), \code{high} (1.5), \code{critical} (2.0). \\
+\code{alerts.severity} & Umbrales de riesgo para \code{medium} (1.0), \code{high} (1.4), \code{critical} (1.7). \\
 \midrule
 \code{AZURE\_STORAGE\_CONNECTION\_STRING} & Conexión a Blob Storage (secreto en GitHub y \code{.env} local). Si no existe, se usa \code{storage\_local/}. \\
 \code{NETGUARD\_LOCAL\_STORAGE} & Carpeta del almacenamiento local alternativo (por defecto \code{storage\_local}). \\
@@ -479,7 +503,9 @@ NetGuard-AI/
 \end{table}
 CI no usa secretos: entrena un modelo de humo con la muestra versionada, por lo que las \emph{pull requests}
 desde \emph{forks} se validan sin exponer credenciales. Las credenciales del ACR que usa Container Apps
-para descargar imágenes quedan guardadas en la configuración de la propia Container App (no en GitHub).
+para descargar imágenes quedan guardadas en la configuración de la propia Container App (no en GitHub); CD
+las vuelve a registrar en cada despliegue con \code{az containerapp registry set}, leyéndolas del ACR con
+el Service Principal.
 
 % =====================================================================
 \section{Datos y modelos}
@@ -854,7 +880,8 @@ manifiesto e idempotencia).
   \item Descarga el \emph{bundle} de \code{netguard-models/production} y lee su versión.
   \item \code{azure/login} con el Service Principal; \code{docker build} con etiquetas
         \code{<sha7>-m<versión>} y \code{latest}; \code{docker push} a ACR.
-  \item Fija el puerto con \code{az containerapp ingress update -{}-target-port 8000} (idempotente) y ejecuta
+  \item Fija el puerto con \code{az containerapp ingress update -{}-target-port 8000} (idempotente),
+        vuelve a registrar las credenciales del ACR (\code{az containerapp registry set}) y ejecuta
         \code{az containerapp update -{}-image} \code{<ACR>/netguard-ai:<sha7>-m<versión>} con las variables
         \code{MODEL\_VERSION} y \code{GIT\_SHA}: Container Apps crea una nueva \textbf{revisión} con nombre
         generado automáticamente y le envía el tráfico (modo de revisión única). No se usa
@@ -1020,22 +1047,52 @@ Fin de línea CRLF introducido por Git en Windows. &
 
 % =====================================================================
 \section{Pruebas de funcionamiento del mantenimiento e integración continua}
+\label{sec:pruebas}
 % =====================================================================
 
-\subsection{Ciclos de entrenamiento continuo}
-Se ejecutaron ciclos sucesivos liberando lotes horarios del 18-02-2015 (6--9\% de ataques frente a 1.4\% en
-el período base). Resultados:
+\subsection{Ciclos de entrenamiento continuo en la nube}
+El 14-12-2026 se ejecutaron tres ciclos del workflow CT en GitHub Actions contra la infraestructura real
+de Azure, liberando lotes horarios del 18-02-2015 (6--9\% de ataques frente a 1.4\% en el período base)
+con la entrada \code{simulate\_batches}. Resultados:
 
 \input{ciclos.tex}
+
+\begin{itemize}
+  \item \textbf{Ciclo 1 -- promoción (v1 $\rightarrow$ v2).} Con 2 lotes nuevos solo 4 de 41 variables
+        derivaron (\code{ackdat}, \code{ct\_dst\_src\_ltm}, \code{sintpkt}, \code{dintpkt}; 9.8\% $<$ 30\%),
+        así que no hubo \emph{data drift} del conjunto, pero la tasa de alertas fue 4.24 veces la esperada
+        (\emph{prediction drift}). El pipeline reentrenó con la ventana autolimpiada (excluyó 2\,054 de
+        18\,000 flujos recientes marcados por el campeón) y el challenger superó al campeón en el holdout
+        común (PR-AUC 0.5015 frente a 0.4786): se registró como versión 2 con el alias \code{champion} y el
+        job \code{deploy} ejecutó CD (CI completo, build, push y nueva revisión). La verificación posterior
+        de \code{/api/health} devolvió \code{"model\_version":"2"}.
+  \item \textbf{Ciclo 2 -- se mantiene el campeón.} Con 3 lotes nuevos (45\,000 flujos) no derivó ninguna
+        variable y el ratio de alertas fue 1.68 $<$ 2 (el v2 ya conoce ese tipo de tráfico; su PR-AUC sobre
+        los datos nuevos fue 0.550). Decisión: \emph{keep champion (no drift)}; no hubo reentrenamiento ni
+        redespliegue y producción siguió sirviendo el v2.
+  \item \textbf{Ciclo 3 -- sin datos nuevos.} Sin lotes nuevos el pipeline termina en \emph{no new data}
+        sin tocar el modelo; el manifiesto garantiza que un lote nunca se procesa dos veces.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
   \figura{0.62\linewidth}{figuras/drift_report.png}
-  \caption{Reporte de data drift de un ciclo: variables con mayor PSI (naranja = variable con drift).}
+  \caption{Reporte de data drift del ciclo 2: variables con mayor PSI frente a la referencia del v2
+  (naranja = variable con drift).}
 \end{figure}
 
-Las pruebas muestran los dos resultados posibles de la compuerta: un challenger peor es
-\textbf{rechazado} (producción no cambia) y uno mejor es \textbf{promovido} y desplegado automáticamente.
+\subsection{Rechazo de un challenger peor}
+En los ciclos en la nube no se presentó un challenger peor, por lo que la rama de \textbf{rechazo} de la
+compuerta se demostró en \textbf{pruebas locales} con el mismo pipeline (\code{pipelines/retrain.py} con
+\code{storage\_local/}), antes de introducir la ventana autolimpiada: en dos ciclos el challenger obtuvo
+PR-AUC 0.4206 frente a 0.4786 del campeón y 0.3849 frente a 0.5112; en ambos la decisión fue
+\textbf{REJECT}, la versión quedó registrada en MLflow con \code{status=rejected} y el modelo de
+producción no cambió. Esos rechazos motivaron precisamente la ventana autolimpiada (los ataques de los
+lotes recientes contaminaban lo que el challenger aprendía como ``normal''). Además,
+\code{tests/test\_retrain\_pipeline.py} ejecuta en cada CI un ciclo completo y comprueba que la decisión de
+promoción coincide exactamente con la regla (\emph{promovido} $\Leftrightarrow$ PR-AUC del challenger
+$\geq$ la del campeón); esta prueba valida la lógica en ambos sentidos, aunque no fuerza un caso de
+rechazo concreto.
 
 \subsection{Evidencias de los workflows}
 \input{evidencias.tex}

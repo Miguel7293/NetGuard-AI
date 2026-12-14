@@ -1,0 +1,7 @@
+drift: 4/41 features (10%) dataset_drift=False
+champion on new data: pr_auc=0.5156 alert_rate=0.112 (expected 0.026, x4.2) prediction_drift=True
+decision: retrain: prediction drift
+training window: excluded 2,054 of 18,000 recent flows flagged by champion
+holdout pr_auc: champion=0.4786 challenger=0.5015 -> PROMOTE
+model v2 promoted to production
+Set output 'promoted'

@@ -1,0 +1,26 @@
+% Evidencias reales de GitHub Actions (14-12-2026). Detalle en docs/evidencias/README.md.
+Todas las ejecuciones son públicas en GitHub Actions del repositorio \code{Miguel7293/NetGuard-AI}:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{IC + CD (despliegue exitoso del modelo v1)}: el workflow de CD invoca a \code{ci.yml}
+        (lint con \code{ruff}, 23 pruebas \code{pytest} y build + smoke test de la imagen Docker) y luego
+        construye la imagen, la publica en Azure Container Registry y crea una nueva revisión en Azure
+        Container Apps: \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49239841354}.
+  \item \textbf{CT, ciclo 1} (2 lotes nuevos, drift de predicción, challenger promovido a v2 y redespliegue
+        automático mediante \code{cd.yml}; producción pasó a reportar \code{model\_version} 2):
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49240685981}.
+  \item \textbf{CT, ciclo 2} (3 lotes nuevos, sin drift, se mantiene el champion v2, sin redespliegue):
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49241893102}.
+  \item \textbf{CT, ciclo 3} (sin lotes nuevos: \emph{no new data -- nothing to do}):
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49242099934}.
+  \item \textbf{Incidencias de CD resueltas}: los runs
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49236117684} (sufijo de revisión no
+        soportado en un entorno \emph{express} de Container Apps),
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49237007090} y
+        \url{https://github.com/Miguel7293/NetGuard-AI/actions/runs/49237886383} (el entorno \emph{express}
+        no puede descargar imágenes de un ACR privado) fallaron; se recreó el entorno como
+        \code{netguard-env-std} (perfil estándar) y el siguiente CD fue exitoso.
+  \item \textbf{Aplicación en producción}:
+        \url{https://netguard-ai.nicesand-c2521188.eastus2.azurecontainerapps.io}
+        (\code{/api/health} respondió \code{model\_version} 1 tras el CD y 2 tras el ciclo 1 de CT).
+\end{itemize}

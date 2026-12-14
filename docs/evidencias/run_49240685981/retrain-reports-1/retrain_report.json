@@ -1,0 +1,174 @@
+{
+  "timestamp": "2026-12-14T08:04:54+00:00",
+  "champion_version": "1",
+  "new_batches": [
+    "incoming/batch_01.parquet",
+    "incoming/batch_02.parquet"
+  ],
+  "etl": {
+    "incoming/batch_01.parquet": {
+      "rows_in": 15000,
+      "rows_out": 15000,
+      "dropped_duplicates": 0,
+      "dropped_invalid": 0,
+      "filled_columns": []
+    },
+    "incoming/batch_02.parquet": {
+      "rows_in": 15000,
+      "rows_out": 15000,
+      "dropped_duplicates": 0,
+      "dropped_invalid": 0,
+      "filled_columns": []
+    }
+  },
+  "retrained": true,
+  "promoted": true,
+  "drift": {
+    "reference_rows": 20000,
+    "current_rows": 30000,
+    "n_features": 41,
+    "n_drifted": 4,
+    "drift_share": 0.0976,
+    "max_drift_share": 0.3,
+    "dataset_drift": false,
+    "top_features": [
+      {
+        "feature": "ackdat",
+        "type": "numeric",
+        "psi": 0.3718,
+        "ks_stat": 0.1846,
+        "ks_pvalue": 0.0,
+        "ref_mean": 0.0009456984500000001,
+        "cur_mean": 0.005583872500000001,
+        "drift": true
+      },
+      {
+        "feature": "ct_dst_src_ltm",
+        "type": "numeric",
+        "psi": 0.3308,
+        "ks_stat": 0.249,
+        "ks_pvalue": 0.0,
+        "ref_mean": 1.8795,
+        "cur_mean": 3.4414,
+        "drift": true
+      },
+      {
+        "feature": "sintpkt",
+        "type": "numeric",
+        "psi": 0.2618,
+        "ks_stat": 0.112,
+        "ks_pvalue": 1.3118657182534167e-131,
+        "ref_mean": 150.80710296335002,
+        "cur_mean": 240.02405446663332,
+        "drift": true
+      },
+      {
+        "feature": "dintpkt",
+        "type": "numeric",
+        "psi": 0.2602,
+        "ks_stat": 0.1108,
+        "ks_pvalue": 9.110956929522727e-129,
+        "ref_mean": 69.26720011795,
+        "cur_mean": 91.72323269426664,
+        "drift": true
+      },
+      {
+        "feature": "dmeansz",
+        "type": "numeric",
+        "psi": 0.1154,
+        "ks_stat": 0.0895,
+        "ks_pvalue": 4.024903381620078e-84,
+        "ref_mean": 348.2212,
+        "cur_mean": 301.0969333333333,
+        "drift": false
+      },
+      {
+        "feature": "dpkts",
+        "type": "numeric",
+        "psi": 0.1121,
+        "ks_stat": 0.0877,
+        "ks_pvalue": 1.1597353200626848e-80,
+        "ref_mean": 53.20085,
+        "cur_mean": 43.101166666666664,
+        "drift": false
+      },
+      {
+        "feature": "dst_bytes_per_pkt",
+        "type": "numeric",
+        "psi": 0.1078,
+        "ks_stat": 0.0871,
+        "ks_pvalue": 1.1741071133832065e-79,
+        "ref_mean": 332.5246796049768,
+        "cur_mean": 287.0961860748031,
+        "drift": false
+      },
+      {
+        "feature": "dload",
+        "type": "numeric",
+        "psi": 0.0954,
+        "ks_stat": 0.1052,
+        "ks_pvalue": 3.345768004394497e-116,
+        "ref_mean": 3122205.056672204,
+        "cur_mean": 2542220.854418897,
+        "drift": false
+      }
+    ]
+  },
+  "champion_on_new_data": {
+    "rows": 30000,
+    "anomaly_share": 0.07723333333333333,
+    "alert_rate": 0.11206666666666666,
+    "roc_auc": 0.9614442587733862,
+    "pr_auc": 0.5156149200090411,
+    "precision": 0.5389649018441404,
+    "recall": 0.7820457488131204,
+    "f1": 0.6381405176967776,
+    "precision_at_1pct": 0.4666666666666667
+  },
+  "prediction_drift": {
+    "expected_alert_rate": 0.026458333333333334,
+    "current_alert_rate": 0.11206666666666666,
+    "ratio": 4.24,
+    "detected": true
+  },
+  "decision": "retrain: prediction drift",
+  "training_window": {
+    "new_rows": 18000,
+    "excluded_alerts": 2054
+  },
+  "champion_holdout": {
+    "rows": 14000,
+    "anomaly_share": 0.0425,
+    "alert_rate": 0.06278571428571429,
+    "roc_auc": 0.976134955287598,
+    "pr_auc": 0.4785766503141475,
+    "precision": 0.5073947667804323,
+    "recall": 0.7495798319327731,
+    "f1": 0.6051560379918589,
+    "precision_at_1pct": 0.45714285714285713
+  },
+  "challenger_holdout": {
+    "rows": 14000,
+    "anomaly_share": 0.0425,
+    "alert_rate": 0.08078571428571428,
+    "roc_auc": 0.9726152602032979,
+    "pr_auc": 0.5015150851730984,
+    "precision": 0.4482758620689655,
+    "recall": 0.8521008403361344,
+    "f1": 0.5874855156431055,
+    "precision_at_1pct": 0.55
+  },
+  "challenger": {
+    "model_type": "isolation_forest",
+    "params": {
+      "n_estimators": 200,
+      "max_samples": 256,
+      "max_features": 0.6
+    },
+    "threshold": 0.5454700551027162,
+    "baseline": 0.4336615825977238,
+    "train_rows": 35946,
+    "fit_seconds": 0.31
+  },
+  "challenger_version": "2"
+}

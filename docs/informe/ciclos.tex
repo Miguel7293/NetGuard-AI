@@ -1,0 +1,27 @@
+% Generado a partir de los runs reales del workflow CT (retrain.yml) en GitHub Actions, 14-12-2026.
+% Runs: ciclo 1 = 49240685981, ciclo 2 = 49241893102, ciclo 3 = 49242099934.
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Ciclos de entrenamiento continuo ejecutados en la nube (GitHub Actions, workflow \code{retrain.yml}).}
+  \label{tab:ciclos}
+  \begin{tabular}{>{\centering\arraybackslash}p{0.9cm} >{\centering\arraybackslash}p{1.0cm} >{\raggedright\arraybackslash}p{1.8cm}
+                  >{\centering\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.7cm}
+                  >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{2.2cm}}
+    \toprule
+    Ciclo & Lotes nuevos & Drift de datos (variables) & Ratio de alertas & Decisión &
+      PR-AUC champion & PR-AUC challenger & Resultado / versión \\
+    \midrule
+    1 & 2 & 4/41 (9.8\%) & 4.24$\times$ & Reentrenar (drift de predicción) & 0.4786 & 0.5015 & Promovido: v1 $\rightarrow$ v2 \\
+    2 & 3 & 0/41 (0\%)   & 1.68$\times$ & Mantener champion (sin drift)    & 0.5502$^{*}$ & --- & Se mantiene v2 \\
+    3 & 0 & ---          & ---          & Sin datos nuevos, no hace nada   & ---    & ---    & Sin cambios (v2) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2pt}
+  \parbox{0.95\linewidth}{\footnotesize En el ciclo 1 las PR-AUC son las del holdout común a ambos modelos.
+  $^{*}$En el ciclo 2 no hubo reentrenamiento: es la PR-AUC del champion sobre los 45\,000 flujos nuevos.
+  El ratio de alertas es la tasa de alertas observada dividida entre la esperada (drift de predicción si
+  supera el umbral configurado).}
+\end{table}

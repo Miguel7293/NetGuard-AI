@@ -27,7 +27,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 1. **Despertar la app** (Container Apps escala a cero; el arranque en frío tarda unos 30 s):
    ```bash
    curl -s https://netguard-ai.nicesand-c2521188.eastus2.azurecontainerapps.io/api/health
-   # esperado: {"status":"ok","model_version":"<n>","app_version":"..."}
+   # esperado hoy: {"status":"ok","model_version":"2","app_version":"1.0.0"}   (v2, promovido por el CT ciclo 1)
    ```
    Repetirlo **2 minutos antes** de la demo de la app y dejar la pestaña del dashboard abierta.
 2. Anotar la `model_version` que devuelve `/api/health`: se menciona en la demo y en CD.
@@ -44,14 +44,18 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 
 ## C. Demo 1: la aplicación (Integrante 3, en inglés)
 
-1. **Dashboard** (pestaña 1). Mostrar el badge con la versión del modelo y el panel de tráfico de demostración que carga por defecto.
-2. Descargar el ejemplo: abrir `…/api/sample` en una pestaña nueva; se descarga `netguard_sample_flows.csv`.
-3. En el dashboard: **Choose file** → `netguard_sample_flows.csv` → **Analyze**.
+1. **Dashboard** (pestaña 1, tema oscuro). Poner el selector de idioma arriba a la derecha en **EN**. Mostrar el indicador *Online*, el tráfico demo que carga por defecto y el panel *Model & system status*, que debe decir **Model version v2**.
+   Referencias visuales: `docs/informe/figuras/dashboard.png` (producción, v2) y `docs/capturas/dashboard_en.png` (inglés, v1).
+2. Descargar el ejemplo con el botón **Sample file** (o abrir `…/api/sample`); se descarga `netguard_sample_flows.csv`.
+3. En el dashboard: **Upload CSV / Parquet** → `netguard_sample_flows.csv` → **Analyze**.
 4. Recorrer el resultado:
-   - Indicadores: flujos, alertas, tasa de alertas, dispositivos, grupos, dispositivos atípicos, bytes, y recall/precision si el archivo trae etiquetas.
-   - *Network activity over time*, *Alerts by severity*, *Anomalies by service*.
-   - *Device groups (DBSCAN)* y la tabla *Devices*.
-   - *Top alerts*: ordenadas por riesgo, con severidad medium / high / critical.
+   - Tarjetas: *Flows analyzed*, *Alerts raised*, *Critical alerts* (medium/high/critical), *Outlier devices*, *Traffic volume*.
+   - *Labels found in this file*: recall y precisión. Con v2 sobre el tráfico demo: **recall 89,9 %, precisión 58,9 %** (v1 tenía 77,2 %).
+   - *Traffic overview* (normal vs. anómalo cada 5 min) y *Alerts by service* / *Protocol*.
+   - *Recent alerts* (ordenadas por riesgo) y *Model & system status*.
+   - *Traffic breakdown*, *Device groups (DBSCAN)* y *Devices*.
+   - Opcional: **Export report** y cambiar a **ES** para mostrar que es bilingüe.
+   - Severidades: medium ≥ 1.0 · high ≥ 1.4 · critical ≥ 1.7 (risk 1.0 = umbral).
 5. **Swagger** (pestaña 2): abrir `/docs`, desplegar `POST /api/predict` → *Try it out* → *Execute* con el ejemplo por defecto.
 6. **curl** en la terminal:
    ```bash
@@ -69,7 +73,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
    curl -s $URL/api/metrics                                     # contadores operativos
    ```
    Respuesta de `/api/predict`: `anomaly_score`, `risk` (1.0 = umbral), `is_anomaly`, `severity` y `model_version`.
-   > Probado en local con el modelo v1 (TestClient): DNS → `risk 0.97, is_anomaly false`; flujo sospechoso → `risk 1.48, is_anomaly true, severity medium`.
+   > Probado solo en local y con el modelo v1 (TestClient): DNS → `risk 0.97, is_anomaly false`; flujo sospechoso → `risk 1.48, is_anomaly true`. Producción sirve **v2**, con otro umbral y otras severidades, así que los valores cambiarán.
    > **Ensayarlo antes contra producción:** confirmar que el segundo flujo sale como anómalo con el modelo en producción. Si no, buscar una fila con `attack_label` distinto de `normal` en `data/sample/demo_traffic.csv` y usar sus valores.
 
 ## D. Demo 2: CI y CD (Integrante 4)
@@ -84,8 +88,12 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 
 ## E. Demo 3: Continuous Training (Integrante 4)
 
+Estado de partida: ya hubo 3 ciclos en la nube (ver `docs/evidencias/README.md`): v1 → v2 promovido, v2 mantenido, sin datos. **Quedan 8 lotes en `staging/`**, así que `simulate_batches=2` se puede lanzar hasta 4 veces.
+
 **Lanzarlo al inicio de la exposición** (en el minuto 0–2), porque tarda varios minutos:
 ```bash
+set -a; source .env; set +a                       # carga la cadena de conexión (fuera de pantalla)
+.venv/Scripts/python scripts/simulate_traffic.py --status   # opcional: ver lotes liberados/pendientes
 gh workflow run retrain.yml -f simulate_batches=2
 gh run list --workflow retrain.yml -L 1            # obtener el ID
 gh run watch <ID>                                  # o verlo en la pestaña Actions
@@ -96,6 +104,15 @@ Cuando llegue su turno, mostrar en el run:
 3. **Summary** del run: tabla de drift y decisión.
 4. Artefacto `retrain-reports-<n>`: `drift_report.json` y `figures/drift_report.png`.
 5. Si se promovió: el job **Redeploy promoted model** llama a `cd.yml`. Después, `curl $URL/api/health` debe devolver la nueva `model_version`.
+
+Si no da tiempo, mostrar los runs ya hechos: ciclo 1 (promoción) https://github.com/Miguel7293/NetGuard-AI/actions/runs/49240685981 y ciclo 2 (sin drift) https://github.com/Miguel7293/NetGuard-AI/actions/runs/49241893102.
+
+**Reiniciar la demo de CT** (vacía `incoming/` y el manifiesto en Blob, para volver a liberar los lotes desde el principio):
+```bash
+set -a; source .env; set +a                       # AZURE_STORAGE_CONNECTION_STRING del .env (no mostrar)
+.venv/Scripts/python scripts/simulate_traffic.py --reset
+```
+> ⚠️ `--reset` **no revierte el modelo**: producción sigue sirviendo la última versión promovida (hoy v2), y el registro de MLflow conserva todas las versiones. Tras un reset, el siguiente ciclo compara contra ese champion. Sin la cadena de conexión cargada, el script actúa sobre `storage_local/` y no sobre Azure.
 
 Si el challenger **no** se promueve, también sirve como prueba: el champion se mantiene porque el challenger no lo supera en el mismo hold-out. Para forzar un reentrenamiento:
 `gh workflow run retrain.yml -f simulate_batches=1 -f force=true`.
@@ -125,8 +142,8 @@ Al terminar, si hace falta, restaurar la base local: `mv mlruns/mlflow.local.bak
 ## G. Demo 5: Azure Portal (Integrante 3)
 
 Grupo de recursos **`netguard-rg`** (eastus2):
-1. **Container App `netguard-ai`**: Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.
-2. **Container Registry `netguardacr…`** → Repositories → `netguard-ai`: lista de tags.
+1. **Container App `netguard-ai`** (entorno `netguard-env-std`): Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.
+2. **Container Registry `netguardacr6080fb`** → Repositories → `netguard-ai`: lista de tags.
 3. **Storage account `netguardst…`** → Containers: `netguard-data` (`incoming/`, `reference/`, `state/manifest.json`) y `netguard-models` (`production/`, `mlflow/`).
 4. **Log Analytics `netguard-logs`** (opcional).
 

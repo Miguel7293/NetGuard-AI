@@ -50,6 +50,22 @@ PREP_SUMMARY = ROOT / "storage_local" / "netguard-data" / "reference" / "prepare
 PREP = json.loads(PREP_SUMMARY.read_text(encoding="utf-8")) if PREP_SUMMARY.exists() else None
 
 
+# Evidencias reales del CT en la nube (artefactos descargados de GitHub Actions por el agente evidencias).
+EVID = ROOT / "docs" / "evidencias"
+CT_CYCLES = []
+for rep in sorted(EVID.glob("run_*/retrain-reports-*/retrain_report.json"),
+                  key=lambda q: int(q.parent.name.rsplit("-", 1)[1])):
+    d = json.loads(rep.read_text(encoding="utf-8"))
+    d["_run"] = rep.parts[-3].removeprefix("run_")
+    d["_cycle"] = int(rep.parent.name.rsplit("-", 1)[1])
+    CT_CYCLES.append(d)
+CAPTURES = ROOT / "docs" / "capturas"
+DASH_PROD = ROOT / "docs" / "informe" / "figuras" / "dashboard.png"   # produccion, modelo v2
+DASH_EN = CAPTURES / "dashboard_en.png"                               # dashboard en ingles, modelo v1
+# Recall / precision sobre el trafico demo (demo_traffic.csv) leidos de esas dos capturas del dashboard.
+DEMO_TRAFFIC = {"v1": {"recall": 0.772, "precision": 0.586}, "v2": {"recall": 0.899, "precision": 0.589}}
+
+
 def collect_tests() -> Counter:
     """Cuenta los tests que pytest recolecta por archivo (igual que en CI)."""
     try:
@@ -170,6 +186,24 @@ def picture(slide, path, x, y, max_w, max_h):
     w, h = iw * scale, ih * scale
     return slide.shapes.add_picture(str(path), Inches(x + (max_w - w) / 2), Inches(y + (max_h - h) / 2),
                                     Inches(w), Inches(h))
+
+
+def crop_picture(slide, path, crop_px, x, y, max_w, max_h):
+    """Recorta una captura (izq, arriba, der, abajo en px) y la inserta encajada en el rectangulo dado."""
+    import io
+
+    from PIL import Image
+    im = Image.open(path).convert("RGB").crop(crop_px)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    buf.seek(0)
+    iw, ih = im.size
+    scale = min(max_w / iw, max_h / ih)
+    w, h = iw * scale, ih * scale
+    pic = slide.shapes.add_picture(buf, Inches(x + (max_w - w) / 2), Inches(y), Inches(w), Inches(h))
+    pic.line.color.rgb = RGBColor(0xC9, 0xD6, 0xE8)
+    pic.line.width = Pt(0.75)
+    return pic
 
 
 def new_slide(title=None, kicker=None, dark=False, notes=""):
@@ -480,22 +514,26 @@ label_box(s, 8.2, 4.8, 4.6, 1.75, "Hiperparámetros elegidos",
 
 # =================================================================== 10 =====
 s = new_slide("NetGuard AI web application", "Application (in English)", notes=(
-    "Integrante 3 (in English). Present the app: a FastAPI service with a web dashboard. Upload a flow log "
-    "(CSV or Parquet) and get alerts ranked by risk and severity, traffic statistics and device groups. "
-    "Everything in the dashboard is also available through the REST API, documented with OpenAPI at /docs. "
-    "Then switch to the live demo."))
-rows = [["Method", "Endpoint", "What it does"],
-        ["GET", "/", "Web dashboard"],
-        ["POST", "/api/analyze", "Upload a CSV/Parquet flow log → alerts, stats, device groups"],
-        ["POST", "/api/predict", "Score flows in real time (JSON)"],
-        ["GET", "/api/model", "Production model metadata and metrics"],
-        ["GET", "/api/health", "Liveness + served model version"],
-        ["GET", "/api/metrics", "Requests, flows scored, alerts, uptime"],
-        ["GET", "/api/sample", "Sample flow log to try the analyzer"]]
-table(s, 0.6, 1.7, 7.0, rows, col_w=[0.85, 1.65, 4.5], size=13, row_h=0.46)
-picture(s, FIG / "risk_distribution.png", 7.9, 1.65, 4.9, 3.2)
+    "Integrante 3 (in English). Present the app: a FastAPI service with a dark, bilingual (EN/ES) SOC-style "
+    "dashboard. Upload a flow log (CSV or Parquet) and get alerts ranked by risk and severity, traffic "
+    "statistics, device groups and the model status. Everything is also available through the REST API, "
+    "documented with OpenAPI at /docs. The screenshot is production with model v2: on the demo traffic it "
+    "detects 89.9% of the labelled attacks with 58.9% precision. Then switch to the live demo."))
+crop_picture(s, DASH_PROD, (0, 0, 1440, 1060), 0.6, 1.6, 6.9, 4.75)
+text(s, 0.6, 6.42, 6.9, 0.35, "Production dashboard · model v2 · demo traffic: recall "
+     f"{pct(DEMO_TRAFFIC['v2']['recall'])}, precision {pct(DEMO_TRAFFIC['v2']['precision'])}",
+     size=11, color=GREY, italic=True)
+rows = [["Endpoint", "What it does"],
+        ["/", "Dashboard (English / Spanish)"],
+        ["POST /api/analyze", "Upload CSV/Parquet → alerts, stats, devices"],
+        ["POST /api/predict", "Score flows in real time (JSON)"],
+        ["GET /api/model", "Production model metadata"],
+        ["GET /api/health", "Liveness + served model version"],
+        ["GET /api/metrics", "Requests, flows scored, alerts"],
+        ["GET /api/sample", "Sample flow log to try it"]]
+table(s, 7.8, 1.6, 4.95, rows, col_w=[1.95, 3.0], size=12, row_h=0.42)
 sev = PARAMS["alerts"]["severity"]
-label_box(s, 7.9, 5.0, 4.9, 1.6, "Risk score → severity",
+label_box(s, 7.8, 5.2, 4.95, 1.4, "Risk score → severity",
           ["risk = 1.0 is the decision threshold", f"medium ≥ {sev['medium']} · high ≥ {sev['high']} · "
            f"critical ≥ {sev['critical']}"], body_size=13)
 
@@ -592,58 +630,78 @@ pipeline_slide(
     "challenger se evaluan sobre el mismo hold-out. Mostrar la figura de drift del artefacto del run.")
 
 # =================================================================== 15 =====
-s = new_slide("Pruebas del mantenimiento y de la integración", "Pruebas", notes=(
-    "Integrante 4. Pruebas automatizadas en CI y pruebas de funcionamiento de los pipelines: el test de "
-    "integracion ejecuta el pipeline de reentrenamiento de punta a punta; en vivo lanzamos CT con lotes "
-    "simulados y vemos drift, reentreno, promocion y redespliegue."))
-names = {"tests/test_api.py": "API (endpoints, validación, análisis de archivos)",
-         "tests/test_models.py": "Modelos + quality gate de métricas",
-         "tests/test_etl.py": "ETL (esquema, limpieza, rasgos)",
-         "tests/test_drift_devices_storage.py": "Drift, DBSCAN y almacenamiento",
+c1 = next((c for c in CT_CYCLES if c.get("promoted")), None)
+s = new_slide("Pruebas: el CT funcionando en la nube", "Pruebas del mantenimiento y la IC", notes=(
+    "Integrante 4. Tres ciclos reales de retrain.yml en GitHub Actions contra Azure (docs/evidencias/README.md). "
+    "Ciclo 1: 2 lotes, drift de prediccion (alertas x4.24), reentreno, el challenger gana en el mismo hold-out "
+    "(PR-AUC 0.5015 vs 0.4786), se promueve v2 y el redespliegue automatico se verifica con /api/health. "
+    "Ciclo 2: 3 lotes, sin drift (ratio 1.68 < 2), se mantiene v2. Ciclo 3: sin lotes nuevos, no hace nada. "
+    "Cada redespliegue paso CI: ruff limpio y 23 tests."))
+rows = [["Ciclo", "Run", "Lotes", "Drift datos", "Ratio alertas", "Decisión", "PR-AUC champion / challenger",
+         "Resultado"]]
+DEC_ES = {"retrain: prediction drift": "reentrenar (drift de predicción)",
+          "keep champion (no drift)": "mantener champion", "no new data": "sin datos nuevos"}
+promoted_row = None
+for c in CT_CYCLES:
+    dr, pdr = c.get("drift", {}), c.get("prediction_drift", {})
+    if c.get("challenger_holdout"):
+        prauc = f"{c['champion_holdout']['pr_auc']:.4f} / {c['challenger_holdout']['pr_auc']:.4f} (hold-out)"
+    elif c.get("champion_on_new_data"):
+        prauc = f"{c['champion_on_new_data']['pr_auc']:.4f} / – (datos nuevos)"
+    else:
+        prauc = "–"
+    if c.get("promoted"):
+        result, promoted_row = f"promovido v{c['champion_version']} → v{c['challenger_version']}", len(rows)
+    else:
+        result = f"se mantiene v{c['champion_version']}" if c.get("new_batches") else "sin cambios"
+    rows.append([str(c["_cycle"]), c["_run"], str(len(c.get("new_batches", []))),
+                 f"{dr['n_drifted']}/{dr['n_features']}" if dr else "–",
+                 f"{pdr['ratio']:.2f}×" if pdr else "–", DEC_ES.get(c["decision"], c["decision"]), prauc, result])
+table(s, 0.6, 1.6, 12.15, rows, col_w=[0.6, 1.45, 0.65, 1.05, 1.2, 2.55, 2.75, 1.9], size=12, row_h=0.42,
+      highlight=promoted_row)
+names = {"tests/test_api.py": "API",
+         "tests/test_models.py": "Modelos + quality gate",
+         "tests/test_etl.py": "ETL",
+         "tests/test_drift_devices_storage.py": "Drift, DBSCAN, storage",
          "tests/test_retrain_pipeline.py": "Pipeline CT de punta a punta"}
-rows = [["Suite (pytest)", "Pruebas"]] + [[lab, str(TESTS.get(f, "–"))] for f, lab in names.items()]
-rows.append(["Total", str(sum(TESTS.values()) or "–")])
-table(s, 0.6, 1.7, 6.2, rows, col_w=[5.0, 1.2], size=13, row_h=0.46, highlight=len(rows) - 1)
-history = ROOT / "storage_local" / "netguard-data" / "state" / "manifest.json"
-evidence = ["Run de CI verde en cada PR (lint + tests + contenedor).",
-            "Run de CD verde: smoke test contra la URL de producción.",
-            "Run de CT con simulate_batches=2: drift detectado → reentreno → decisión."]
-if history.exists():
-    h = json.loads(history.read_text(encoding="utf-8")).get("history", [])
-    if h:
-        last = h[-1]
-        evidence.append(f"Prueba local del pipeline (storage_local, no producción): \"{last['decision']}\" · "
-                        f"champion v{last['champion_version']} → challenger v{last['challenger_version']} "
-                        f"({'promovido' if last['promoted'] else 'rechazado'}).")
-evidence.append("Resultados del CT en la nube: ver docs/evidencias/README.md.")
-label_box(s, 7.2, 1.7, 5.55, 3.25, "Evidencia de funcionamiento", evidence, body_size=14, fill=ICE)
-box(s, 0.6, 5.3, 12.15, 1.25, fill=BLUE)
-text(s, 0.85, 5.38, 11.7, 1.1, [
-    ("Reproducir localmente", {"size": 14, "bold": True, "color": ICE, "space": 4}),
-    ("pytest -v && ruff check .", {"size": 14, "color": WHITE, "font": "Consolas", "space": 2}),
-    ("python scripts/simulate_traffic.py --batches 3 && python -m pipelines.retrain",
-     {"size": 14, "color": WHITE, "font": "Consolas"})], anchor=MSO_ANCHOR.MIDDLE)
+trows = [["Pruebas en CI (pytest)", "N.º"]] + [[lab, str(TESTS.get(f, "–"))] for f, lab in names.items()]
+trows.append(["Total (ruff limpio en cada run)", str(sum(TESTS.values()) or "–")])
+table(s, 0.6, 3.6, 5.3, trows, col_w=[4.45, 0.85], size=12, row_h=0.38, highlight=len(trows) - 1)
+stats = []
+if c1:
+    stats.append((f"v{c1['champion_version']} → v{c1['challenger_version']}",
+                  "promovido y redesplegado solo; /api/health verificado"))
+    stats.append((f"{c1['prediction_drift']['ratio']:.2f}×", "tasa de alertas vs. esperada (ciclo 1)"))
+stats.append((f"{pct(DEMO_TRAFFIC['v1']['recall'])} → {pct(DEMO_TRAFFIC['v2']['recall'])}",
+              "recall en el tráfico demo (v1 → v2)"))
+stats.append((pct(DEMO_TRAFFIC["v2"]["precision"]), "precisión de alertas de v2 en el tráfico demo"))
+for k, (v, lab) in enumerate(stats[:4]):
+    x, y = 6.35 + (k % 2) * 3.25, 3.6 + (k // 2) * 1.45
+    stat(s, x, y, 3.1, v, lab, vsize=28)
+text(s, 6.35, 6.35, 6.4, 0.35, "Fuente: docs/evidencias/README.md (logs y artefactos de GitHub Actions)",
+     size=11, color=GREY, italic=True)
 
 # =================================================================== 16 =====
 s = new_slide("Live demo", "Demo", dark=True, notes=(
     "Integrante 3 drives the app demo in English; Integrante 4 drives the pipelines demo. Follow "
     "docs/presentacion/demo_checklist.md. Open the production URL two minutes before to avoid the cold start."))
-demo = [("1", "Dashboard", "Upload the sample flow log and read the alerts"),
+demo = [("1", "Dashboard", "Upload the sample flow log, read the alerts (EN / ES)"),
         ("2", "REST API", "/docs and a curl call to /api/predict"),
-        ("3", "GitHub Actions", "CI, CD and Continuous Training runs"),
+        ("3", "GitHub Actions", "CI, CD and a live Continuous Training run"),
         ("4", "MLflow + Azure", "Model registry, Container App and Blob Storage")]
 for i, (n, h, b) in enumerate(demo):
-    x = 0.6 + i * 3.1
-    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(2.4), Inches(0.9), Inches(0.9))
+    x, y = 0.6 + (i % 2) * 3.2, 1.75 + (i // 2) * 2.1
+    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(0.75), Inches(0.75))
     c.fill.solid()
     c.fill.fore_color.rgb = WHITE
     c.line.fill.background()
     c.text_frame.text = ""
-    text(s, x, 2.4, 0.9, 0.9, n, size=28, bold=True, color=BLUE, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, x, 3.55, 2.85, 0.5, h, size=22, bold=True, color=WHITE)
-    text(s, x, 4.1, 2.8, 1.2, b, size=15, color=ICE)
-text(s, 0.6, 6.2, 12, 0.5, "netguard-ai.nicesand-c2521188.eastus2.azurecontainerapps.io", size=16, color=ICE,
+    text(s, x, y, 0.75, 0.75, n, size=24, bold=True, color=BLUE, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, x, y + 0.85, 3.0, 0.45, h, size=20, bold=True, color=WHITE)
+    text(s, x, y + 1.3, 2.95, 0.75, b, size=14, color=ICE)
+text(s, 0.6, 6.2, 6.3, 0.5, "netguard-ai.nicesand-c2521188.eastus2.azurecontainerapps.io", size=14, color=ICE,
      italic=True)
+crop_picture(s, DASH_EN, (0, 0, 1440, 1080), 7.2, 1.6, 5.55, 5.1)
 
 # =================================================================== 17 =====
 s = new_slide("Conclusiones", "Cierre", notes=(
@@ -656,7 +714,7 @@ for i, (v, lab) in enumerate(stats):
 label_box(s, 0.6, 3.2, 5.9, 3.35, "Logros", [
     "Detector no supervisado elegido entre 3 familias y " + str(n_configs) + " configuraciones.",
     "Aplicación web + API REST en producción en Azure Container Apps.",
-    "CI, CD y CT automáticos: drift, champion/challenger y redespliegue sin intervención.",
+    "CI, CD y CT automáticos, probados en la nube: el CT promovió v1 → v2 y lo redesplegó solo.",
     "Trazabilidad total: commit + versión del modelo + run de MLflow."], body_size=14)
 label_box(s, 6.85, 3.2, 5.9, 3.35, "Limitaciones y trabajo futuro", [
     f"Precisión de alertas {pct(TM['precision'])}: hay falsos positivos que el analista debe revisar.",

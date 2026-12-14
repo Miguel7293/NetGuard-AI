@@ -3,7 +3,7 @@
 - **Diapositivas:** `docs/presentacion/NetGuard_AI.pptx` (18 diapositivas; las notas del orador también traen este resumen).
 - **Demo:** pasos y comandos exactos en `docs/presentacion/demo_checklist.md`.
 - **Idioma:** todo en español excepto **la aplicación** (diapositiva 10 y la demo en vivo de la app), que va **en inglés**, como pide la rúbrica.
-- **Cifras:** salen de `reports/training_report.json` (modelo v1, Isolation Forest). Si se reentrena antes de exponer, regenerar las diapositivas (`.venv/Scripts/python docs/presentacion/build_slides.py`) y revisar los números citados aquí.
+- **Cifras:** las de entrenamiento salen de `reports/training_report.json` (modelo v1, Isolation Forest, conjunto de prueba); las del CT en la nube y del modelo v2 que hoy está en producción, de `docs/evidencias/README.md`. Si se reentrena antes de exponer, regenerar las diapositivas (`.venv/Scripts/python docs/presentacion/build_slides.py`) y revisar los números citados aquí.
 
 | Bloque | Tiempo | Quién | Rúbrica |
 |---|---|---|---|
@@ -82,19 +82,20 @@
 ---
 
 ## 10:30 – 11:15 · Diapositiva 10: the application · Integrante 3 (**English**)
-**En pantalla:** tabla de endpoints y distribución de riesgo.
+**En pantalla:** captura del dashboard de producción (modelo v2), tabla de endpoints y severidades.
 
-> NetGuard AI is a **FastAPI** web service with a dashboard. A security analyst uploads a flow log, as CSV or Parquet, and gets alerts ranked by risk, traffic statistics and device groups. Everything in the dashboard is also available through a REST API: `/api/analyze` for files, `/api/predict` for real-time scoring, and `/api/model`, `/api/health` and `/api/metrics` for operations.
-> Each flow gets a **risk score** where 1.0 is the decision threshold. Above it, the flow is an alert: *medium* from 1.0, *high* from 1.5 and *critical* from 2.0. As you can see in the chart, normal traffic sits far below the threshold. Let's see it live.
+> NetGuard AI is a **FastAPI** web service with a SOC-style dashboard, in English and Spanish. A security analyst uploads a flow log, as CSV or Parquet, and gets alerts ranked by risk, traffic statistics and device groups. Everything in the dashboard is also available through a REST API: `/api/analyze` for files, `/api/predict` for real-time scoring, and `/api/model`, `/api/health` and `/api/metrics` for operations.
+> Each flow gets a **risk score** where 1.0 is the decision threshold. Above it, the flow is an alert: *medium* from 1.0, *high* from 1.4 and *critical* from 1.7.
+> This screenshot is production today, serving **model v2**, which was promoted automatically by our continuous-training pipeline. On the demo traffic it catches **89.9 %** of the labelled attacks (model v1 caught 77.2 %), and **58.9 %** of its alerts are real attacks. Let's see it live.
 
 ## 11:15 – 15:30 · Live demo of the application · Integrante 3 (**English**)
 **En pantalla:** navegador → dashboard de producción (checklist, sección C).
 
 1. **Dashboard (≈ 45 s).**
-   > This is the production app running on Azure Container Apps. The badge shows the model version being served. When it starts, the dashboard shows demo traffic.
-2. **Download the sample and analyze it (≈ 1 min 30 s).** Abrir `/api/sample`, luego *Choose file* → *Analyze*.
-   > The app ships a sample log in the raw UNSW-NB15 format. I'll upload it… In about a second we get the summary: number of flows, alerts and alert rate, how many devices and groups were found, and how many outlier devices. This sample has analyst labels, so the app also reports recall and precision on this file.
-   > Here is network activity over time, alerts by severity and anomalies by service. Below, the DBSCAN device groups and the device table. Finally, the top alerts, sorted by risk, with source, destination, service and severity. That's where an analyst starts the investigation.
+   > This is the production app running on Azure Container Apps. The status at the top says the API is online, and I can switch the interface between English and Spanish here. When it starts, the dashboard shows demo traffic. On the right, the *Model & system status* panel shows the model being served, **version 2**, with its test metrics and service counters.
+2. **Download the sample and analyze it (≈ 1 min 30 s).** Botón *Sample file* (o `/api/sample`), luego *Upload CSV / Parquet* → *Analyze*.
+   > The app ships a sample log in the raw UNSW-NB15 format. I'll upload it… In about a second we get the summary: number of flows, alerts and alert rate, how many devices and groups were found, and how many outlier devices. This sample has analyst labels, so the app also reports recall and precision on this file. The model never sees those labels; they are only used to evaluate it. Here: about 90 % of the attacks detected, and about 59 % of the alerts are real attacks.
+   > Here is the traffic overview, normal versus anomalous flows every five minutes, and the alerts by service or protocol. Below, the recent alerts, sorted by risk, with severity, source, destination and service; that's where an analyst starts the investigation. Then the traffic breakdown, the DBSCAN device groups and the devices table, with outlier devices first. With *Export report* the analyst can download the analysis.
 3. **Swagger (≈ 45 s).** Abrir `/docs` → `POST /api/predict` → *Try it out* → *Execute*.
    > The API is documented automatically with OpenAPI. Any system, for example a SIEM, can integrate with it. Each flow returns an anomaly score, the risk, whether it is an anomaly, the severity and the model version.
 4. **curl (≈ 1 min).** Terminal: los dos `curl` de la sección C del checklist.
@@ -129,18 +130,21 @@
 > Si hay drift, reentrena con una ventana de los 3 lotes más recientes y enfrenta **champion contra challenger sobre el mismo hold-out**. El challenger solo se promueve si iguala o supera el PR-AUC del champion y pasa un mínimo de 0,3. Si gana, se registra en MLflow, se sube a producción y el workflow llama a CD: el modelo nuevo queda desplegado sin intervención humana.
 
 ## 20:30 – 21:15 · Diapositiva 15: pruebas · Integrante 4
-**En pantalla:** tabla de pruebas y evidencia.
+**En pantalla:** tabla de los 3 ciclos de CT en la nube, tabla de pruebas y cifras.
 
-> Así probamos que esto funciona. Las 23 pruebas automáticas cubren cada pieza, incluida una prueba de integración que ejecuta el pipeline de reentrenamiento de punta a punta. Además hicimos una **prueba local del pipeline**, con almacenamiento local y no en producción: con 3 lotes nuevos detectó **drift de predicción**, reentrenó y el challenger superó al champion y fue promovido. Los resultados del CT en la nube están documentados en `docs/evidencias/README.md`, y ahora los vemos en vivo.
-> *(Nota: no presentar las versiones de esa prueba local como versiones de producción; la versión servida se consulta en `/api/health`.)*
+> Así probamos que esto funciona. Las 23 pruebas automáticas cubren cada pieza, incluida una prueba de integración que ejecuta el pipeline de reentrenamiento de punta a punta. Y lo probamos **en la nube**, con tres ciclos reales de GitHub Actions contra Azure:
+> - **Ciclo 1**, con 2 lotes nuevos: solo 4 de 41 características derivaron, pero la tasa de alertas fue **4,24 veces** la esperada, o sea, drift de predicción. El pipeline reentrenó y, en el mismo hold-out, el challenger sacó PR-AUC **0,5015** frente a **0,4786** del champion. Se **promovió la versión 2**, se redesplegó sola y `/api/health` confirmó la versión 2.
+> - **Ciclo 2**, con 3 lotes: sin drift de datos y un ratio de alertas de 1,68, por debajo del límite de 2. Se mantuvo la versión 2, sin reentrenar.
+> - **Ciclo 3**, sin lotes nuevos: no hizo nada.
+> El efecto se ve en la aplicación: sobre el tráfico demo, la versión 1 detectaba el 77,2 % de los ataques y la versión 2 el **89,9 %**, con 58,9 % de precisión. Todo está documentado en `docs/evidencias/README.md`.
 
 ## 21:15 – 23:00 · Diapositiva 16 → demo de pipelines y MLflow · Integrante 4
 **En pantalla:** diapositiva 16 unos segundos; luego GitHub Actions y MLflow (checklist, secciones D, E y F).
 
 1. **CI (≈ 20 s):** último run verde, los dos jobs, "23 passed".
 2. **CD (≈ 20 s):** último run en `main`, paso *Smoke test production* y el environment `production`.
-3. **CT (≈ 45 s):** el run lanzado al inicio (`gh workflow run retrain.yml -f simulate_batches=2`).
-   > Al comenzar la exposición lanzamos este run con dos lotes nuevos simulados. Aquí se publicaron los lotes; aquí está el reporte de drift: cuántas características derivaron y la tasa de alertas frente a la esperada; aquí la decisión y la comparación champion contra challenger. [Si se promovió:] Como el challenger ganó, se disparó el redespliegue: este job es el workflow de CD, y si consultamos `/api/health` ya responde la versión nueva. [Si no:] El challenger no superó al champion, así que producción no cambió, que es justo lo que queremos.
+3. **CT (≈ 45 s):** el run lanzado al inicio (`gh workflow run retrain.yml -f simulate_batches=2`; quedan 8 lotes en `staging/`). Si no se lanzó, mostrar el run del ciclo 1 (49240685981).
+   > Al comenzar la exposición lanzamos este run, el cuarto ciclo, con dos lotes nuevos simulados. Aquí se publicaron los lotes; aquí está el reporte de drift: cuántas características derivaron y la tasa de alertas frente a la esperada; aquí la decisión y la comparación champion contra challenger. [Si se promovió:] Como el challenger ganó, se disparó el redespliegue: este job es el workflow de CD, y si consultamos `/api/health` ya responde la versión nueva. [Si no:] El challenger no superó al champion, así que producción no cambió, que es justo lo que queremos.
 4. **MLflow (≈ 20 s):** `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`.
    > En MLflow queda cada experimento con sus parámetros y métricas, y en el registro de modelos cada versión de `netguard-anomaly-detector`, con la que está en producción marcada.
 
@@ -151,8 +155,8 @@
 ## 23:00 – 24:00 · Diapositivas 17 y 18: conclusiones y cierre · Integrante 1
 **En pantalla:** diapositiva 17 y después la 18.
 
-> En resumen: elegimos un detector no supervisado entre tres familias y 14 configuraciones, con ROC-AUC de 0,984 y casi el 70 % de los ataques detectados en prueba; lo servimos en una aplicación web y una API en Azure, y lo mantenemos con CI, CD y entrenamiento continuo que detecta drift y solo promueve un modelo cuando es mejor.
-> Limitaciones: la precisión de alertas es del 42 %, así que el analista sigue revisando falsos positivos, y el umbral se calibró con etiquetas de validación; en una empresa vendrían del feedback del SOC. Como trabajo futuro: capturar ese feedback en el dashboard y entrenar detectores por grupo de dispositivos.
+> En resumen: elegimos un detector no supervisado entre tres familias y 14 configuraciones, con ROC-AUC de 0,984 y casi el 70 % de los ataques detectados en prueba; lo servimos en una aplicación web y una API en Azure, y lo mantenemos con CI, CD y entrenamiento continuo que detecta drift y solo promueve un modelo cuando es mejor. Eso ya pasó en la nube: el pipeline promovió y desplegó solo la versión 2, que detecta el 89,9 % de los ataques del tráfico demo.
+> Limitaciones: la precisión de alertas es moderada (42 % en la prueba de v1, 59 % de v2 en el tráfico demo), así que el analista sigue revisando falsos positivos, y el umbral se calibró con etiquetas de validación; en una empresa vendrían del feedback del SOC. Como trabajo futuro: capturar ese feedback en el dashboard y entrenar detectores por grupo de dispositivos.
 > Muchas gracias. ¿Preguntas?
 
 ---
