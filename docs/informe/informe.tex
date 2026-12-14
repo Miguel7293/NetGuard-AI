@@ -1,0 +1,1076 @@
+% =====================================================================
+%  NetGuard AI - Informe técnico de mantenimiento e integración continua
+%  Compilar:  tectonic informe.tex   (o pdflatex x2 / Overleaf)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath}
+\usepackage{relsize}
+
+% ---------------------------------------------------------------- datos ---
+\input{datos.tex}
+
+% -------------------------------------------------------------- estilo ---
+\definecolor{brand}{HTML}{0F4A96}
+\definecolor{s1}{HTML}{257DE0}
+\definecolor{s2}{HTML}{F47230}
+\definecolor{s3}{HTML}{00B894}
+\definecolor{ink2}{HTML}{666666}
+\definecolor{codebg}{HTML}{F5F7FA}
+\definecolor{rowgray}{HTML}{F3F5F8}
+
+\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{brand!85!black}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink2}NetGuard AI -- Informe técnico}
+\fancyhead[R]{\small\color{ink2}Aprendizaje de Máquina}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}  % evita desbordes con nombres largos en \code{}
+\captionsetup{font=small,labelfont={bf,color=brand}}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{black!15}, breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {─}{{-}}1 {►}{{>}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Ó}{{\'O}}1
+}
+\lstset{style=code}
+\newcommand{\code}[1]{\texttt{\smaller #1}}
+
+% Figura opcional: si el archivo aún no existe (capturas que se agregan al final),
+% se dibuja un recuadro de reemplazo en lugar de detener la compilación.
+\newcommand{\figura}[2]{%
+  \IfFileExists{#2}{\includegraphics[width=#1]{#2}}{%
+    \fbox{\parbox[c][0.28\textheight][c]{#1}{\centering\small\color{ink2}Figura pendiente:\\\texttt{\detokenize{#2}}}}}}
+
+\tikzset{
+  box/.style={draw=brand!70, fill=brand!6, rounded corners=3pt, align=center,
+              font=\footnotesize, minimum height=9mm, inner sep=4pt},
+  az/.style={box, draw=s1, fill=s1!8},
+  gh/.style={box, draw=black!60, fill=black!4},
+  ml/.style={box, draw=s3!80!black, fill=s3!10},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!65},
+  lbl/.style={font=\scriptsize, text=ink2, align=center},
+}
+% mensaje horizontal de un diagrama de secuencia: \msg{x origen}{x destino}{y}{texto}
+\newcommand{\msg}[4]{\draw[arr] (#1,#3) -- node[lbl, above, fill=white, inner sep=1pt]{#4} (#2,#3);}
+
+% ============================================================== documento ==
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\large \institucion\par}
+  \vspace{0.3cm}
+  {\normalsize Curso: Aprendizaje de Máquina -- Proyecto de la Segunda Unidad\par}
+  \vspace{2.2cm}
+  {\color{brand}\rule{\linewidth}{1.2pt}\par}
+  \vspace{0.4cm}
+  {\Huge\bfseries\color{brand} NetGuard AI\par}
+  \vspace{0.3cm}
+  {\Large Detección inteligente de anomalías en redes informáticas\par}
+  \vspace{0.3cm}
+  {\large Informe técnico de despliegue, mantenimiento e integración continua (MLOps)\par}
+  \vspace{0.2cm}
+  {\color{brand}\rule{\linewidth}{1.2pt}\par}
+  \vspace{1.6cm}
+  \begin{tabular}{r>{\raggedright\arraybackslash}p{11.5cm}}
+    \textbf{Integrantes:} & \integrantes \\[2pt]
+    \textbf{Docente:}     & \docente \\[2pt]
+    \textbf{Repositorio:} & \url{\repourl} \\[2pt]
+    \textbf{Aplicación:}  & \url{\appurl} \\[2pt]
+    \textbf{Video:}       & \url{\videourl} \\
+  \end{tabular}
+  \vfill
+  {\large \fecha\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Resumen ejecutivo}
+% =====================================================================
+
+\textbf{NetGuard AI} es una aplicación web que analiza registros de tráfico de red (\emph{flow logs}),
+detecta comportamientos fuera de lo habitual, agrupa los dispositivos según sus patrones de
+comunicación, genera alertas con nivel de severidad y muestra estadísticas de actividad de la red.
+La lógica de negocio se implementa con \textbf{modelos de aprendizaje no supervisado}:
+Isolation Forest, Local Outlier Factor (LOF) y un Autoencoder para la detección de anomalías, y
+DBSCAN para el agrupamiento de dispositivos.
+
+La aplicación está \textbf{desplegada en producción en Microsoft Azure} (Azure Container Apps) y su
+ciclo de vida está automatizado con \textbf{GitHub Actions} en tres flujos:
+\begin{itemize}
+  \item \textbf{CI} -- integración continua: análisis estático, 23 pruebas automáticas (incluida una
+        \emph{compuerta de calidad} del modelo y una prueba de integración del pipeline de reentrenamiento)
+        y prueba de humo de la imagen Docker.
+  \item \textbf{CD} -- entrega continua: construcción de la imagen con el modelo de producción, publicación
+        en Azure Container Registry, nueva revisión en Azure Container Apps y prueba de humo en producción.
+  \item \textbf{CT} -- entrenamiento continuo: ingesta de nuevos lotes de logs, detección de \emph{data drift}
+        y \emph{prediction drift}, reentrenamiento, comparación \emph{champion vs.\ challenger},
+        registro en MLflow y redespliegue automático cuando se promueve un modelo mejor.
+\end{itemize}
+
+Este documento está dirigido al \textbf{equipo de TI} que asumirá el mantenimiento y la integración
+del sistema: describe las herramientas necesarias, la organización del código, el procedimiento de
+despliegue inicial, los flujos de mantenimiento e integración continua, las pruebas que los validan y
+los procedimientos operativos (\emph{runbook}).
+
+\begin{table}[H]
+\centering\small
+\caption{Resultados principales del modelo en producción (versión inicial, partición de prueba).}
+\label{tab:resumen}
+\begin{tabular}{lr@{\hspace{2.2em}}lr}
+\toprule
+\textbf{Indicador} & \textbf{Valor} & \textbf{Indicador} & \textbf{Valor} \\
+\midrule
+ROC-AUC (Isolation Forest) & 0.984 & Recall (ataques detectados) & 69.6\% \\
+PR-AUC (prevalencia 1.6\%) & 0.360 & Precisión de alertas & 41.9\% \\
+Falsas alarmas sobre tráfico normal & 1.6\% & Silhouette DBSCAN (dispositivos) & 0.882 \\
+Hosts atacantes aislados por DBSCAN & 4 de 4 & Pruebas automatizadas & 23 / 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Descripción funcional de la aplicación}
+% =====================================================================
+
+\subsection{Problema}
+Las redes generan grandes volúmenes de tráfico y registros; revisar manualmente cada conexión es
+inviable. Los comportamientos anómalos pueden deberse a errores, configuraciones incorrectas o actividad
+maliciosa (reconocimiento, explotación, denegación de servicio, puertas traseras, gusanos). Como los
+ataques nuevos no tienen etiquetas, se requiere un enfoque \textbf{no supervisado} que aprenda el
+comportamiento normal y señale lo que se aparta de él.
+
+\subsection{Funcionalidades}
+\begin{enumerate}
+  \item \textbf{Análisis de registros de tráfico}: carga de archivos CSV/Parquet con flujos de red
+        (formato Argus/Zeek de UNSW-NB15) desde el dashboard o vía API.
+  \item \textbf{Detección de anomalías}: cada flujo recibe un \emph{risk score} (1.0 = umbral de decisión)
+        y una severidad \code{medium}, \code{high} o \code{critical}.
+  \item \textbf{Agrupamiento de dispositivos}: perfiles por host y clustering DBSCAN; los hosts que no
+        encajan en ningún grupo (ruido de DBSCAN) se reportan como \emph{outlier devices}.
+  \item \textbf{Alertas}: tabla priorizada por riesgo con origen, destino, protocolo, servicio y volumen.
+  \item \textbf{Estadísticas de actividad}: flujos y anomalías en ventanas de 5 minutos, anomalías por
+        servicio y protocolo, volumen de tráfico, dispositivos y destinos.
+  \item \textbf{API REST} documentada con OpenAPI (\code{/docs}) para integrarse con un SIEM u otras
+        herramientas.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \figura{0.93\linewidth}{figuras/dashboard.png}
+  \caption{Dashboard de NetGuard AI en producción (interfaz en inglés).}
+  \label{fig:dashboard}
+\end{figure}
+
+\subsection{API REST}
+
+\begin{table}[H]
+\centering\small
+\caption{Endpoints expuestos por la aplicación.}
+\begin{tabularx}{\linewidth}{llL}
+\toprule
+\textbf{Método} & \textbf{Ruta} & \textbf{Descripción} \\
+\midrule
+GET  & \code{/}               & Dashboard web. \\
+GET  & \code{/api/health}     & Estado del servicio y versión del modelo servido (usado por las pruebas de humo). \\
+GET  & \code{/api/model}      & Metadatos del modelo: tipo, hiperparámetros, umbral, métricas, versión MLflow. \\
+GET  & \code{/api/metrics}    & Contadores operativos: peticiones, flujos evaluados, alertas, \emph{uptime}. \\
+POST & \code{/api/predict}    & Evalúa en tiempo real una lista de flujos (JSON). \\
+POST & \code{/api/analyze}    & Analiza un archivo de logs: alertas, estadísticas y grupos de dispositivos. \\
+GET  & \code{/api/dashboard}  & Último análisis mostrado en el dashboard. \\
+GET  & \code{/api/sample}     & Descarga un archivo de ejemplo para probar el analizador. \\
+GET  & \code{/docs}           & Documentación interactiva OpenAPI (Swagger UI). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[caption={Ejemplo de invocación de la API de predicción.}]
+curl -X POST https://<app>/api/predict -H "content-type: application/json" \
+  -d '[{"protocol":"udp","service":"dns","state":"CON","dur":0.001,
+        "sbytes":132,"dbytes":164,"spkts":2,"dpkts":2,"destination_port":53}]'
+# -> [{"anomaly_score":0.52,"risk":0.80,"is_anomaly":false,"severity":"normal","model_version":"1"}]
+\end{lstlisting}
+
+\subsection{Secuencia de una petición de inferencia}
+La figura~\ref{fig:secuencia} muestra el recorrido de \code{POST /api/predict}. \code{/api/analyze}
+sigue el mismo camino (lectura CSV/Parquet en lugar de JSON) y agrega estadísticas, alertas y
+agrupamiento de dispositivos (\code{inference.analyze}). El modelo se carga \textbf{una sola vez} al
+iniciar el proceso (\code{lifespan} de FastAPI lee \code{MODEL\_DIR}); ninguna petición accede a Blob
+Storage ni a MLflow, por lo que la latencia depende solo de la CPU de la réplica.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=-0.62cm, font=\footnotesize]
+  \node[box, minimum width=2.6cm] at (0,0)    {Cliente\\(SOC / SIEM)};
+  \node[box, minimum width=2.6cm] at (3.2,0)  {Ingress ACA\\(HTTPS)};
+  \node[box, minimum width=2.6cm] at (6.4,0)  {FastAPI\\\code{app/main.py}};
+  \node[box, minimum width=2.6cm] at (9.6,0)  {ETL\\\code{etl.transform}};
+  \node[box, minimum width=2.6cm] at (12.8,0) {\code{AnomalyDetector}\\(bundle en RAM)};
+  \foreach \x in {0,3.2,6.4,9.6,12.8} {\draw[black!35, dashed] (\x,1) -- (\x,11.6);}
+  \msg{0}{3.2}{1.6}{POST /api/predict (JSON)}
+  \msg{3.2}{6.4}{2.8}{HTTP :8000 (arranque en frío si hay 0 réplicas)}
+  \node[lbl, right] at (6.5,4.0) {middleware: \code{requests += 1}};
+  \node[lbl, right, fill=white] at (6.5,4.8) {Pydantic \code{list[Flow]} (422 si vacía o inválida)};
+  \msg{6.4}{9.6}{6.0}{\code{score\_flows}: DataFrame crudo}
+  \msg{9.6}{12.8}{7.2}{41 variables}
+  \draw[arr, draw=s2] (12.8,8.4) -- node[lbl, above, fill=white, inner sep=1pt]{score, risk $=(s-\tilde s)/(\tau-\tilde s)$} (6.4,8.4);
+  \node[lbl, right, align=left, fill=white] at (6.5,9.5) {severidad según \code{alerts.severity};\\ contadores \code{flows\_scored}, \code{alerts}};
+  \draw[arr, draw=s2] (6.4,10.6) -- node[lbl, above, fill=white, inner sep=1pt]{200: \code{list[Prediction]} con \code{model\_version}} (0,10.6);
+\end{tikzpicture}
+\caption{Diagrama de secuencia de una petición de predicción en producción.}
+\label{fig:secuencia}
+\end{figure}
+
+\paragraph{Códigos de error de la API.} \code{422}: lista vacía, JSON que no cumple el esquema
+\code{Flow} o archivo sin las columnas mínimas (\code{protocol}, \code{state}, \code{service},
+\code{sbytes}, \code{dbytes}, \code{spkts}, \code{dpkts}, \code{dur}); \code{413}: archivo mayor que
+\code{MAX\_UPLOAD\_MB}; \code{400}: archivo que no se puede leer como CSV/Parquet; \code{404} en
+\code{/api/dashboard} si aún no hay análisis. Los contadores de \code{/api/metrics} son por réplica y se
+reinician con cada revisión (no son persistentes).
+
+% =====================================================================
+\section{Arquitectura de la solución}
+% =====================================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=7mm and 9mm]
+  % data plane
+  \node[box] (sensor) {Sensor de red\\\scriptsize (flow meter)};
+  \node[az, right=of sensor] (incoming) {Blob Storage\\\code{netguard-data}\\\scriptsize incoming/ staging/ reference/};
+  % CT
+  \node[gh, right=12mm of incoming, minimum width=36mm] (ct) {GitHub Actions -- CT\\\scriptsize ETL $\rightarrow$ drift $\rightarrow$ retrain\\\scriptsize champion vs. challenger};
+  \node[ml, below=of ct] (mlflow) {MLflow\\\scriptsize tracking + model registry};
+  \node[az, below=of incoming] (models) {Blob Storage\\\code{netguard-models}\\\scriptsize production/ versions/ mlflow/};
+  % CD
+  \node[gh, below=of models, minimum width=36mm] (cd) {GitHub Actions -- CI/CD\\\scriptsize lint, tests, build, deploy};
+  \node[gh, left=of cd] (repo) {Repositorio\\GitHub};
+  \node[az, right=12mm of cd] (acr) {Azure Container\\Registry};
+  \node[az, below=of acr, minimum width=36mm] (aca) {Azure Container Apps\\\scriptsize FastAPI + modelo\\\scriptsize (escala 0..2 réplicas)};
+  \node[az, left=of aca] (logs) {Log Analytics\\\scriptsize logs y métricas};
+  \node[box, below=of aca] (users) {Analistas SOC / sistemas\\\scriptsize dashboard + API REST};
+
+  \draw[arr] (sensor) -- node[lbl,above]{logs} (incoming);
+  \draw[arr] (incoming) -- node[lbl,above]{lotes} (ct);
+  \draw[arr] (ct) -- (mlflow);
+  \draw[arr] (ct.south west) -- node[lbl,above,sloped]{modelo promovido} (models.north east);
+  \draw[arr] (models) -- node[lbl,right]{modelo} (cd);
+  \draw[arr] (repo) -- node[lbl,above]{push} (cd);
+  \draw[arr] (ct.east) -- ++(6mm,0) |- node[lbl,pos=0.25,right]{promoted\\=true} (cd.east);
+  \draw[arr] (cd) -- node[lbl,above]{imagen} (acr);
+  \draw[arr] (acr) -- node[lbl,right]{revisión} (aca);
+  \draw[arr] (aca) -- (logs);
+  \draw[arr] (aca) -- (users);
+\end{tikzpicture}
+\caption{Arquitectura de NetGuard AI: plano de datos, entrenamiento continuo (CT), CI/CD y servicio en Azure.}
+\label{fig:arquitectura}
+\end{figure}
+
+Componentes:
+\begin{itemize}
+  \item \textbf{Servicio de inferencia}: contenedor Docker con FastAPI y el modelo de producción
+        \emph{embebido} en la imagen (inmutable: cada imagen corresponde a un commit y a una versión de
+        modelo, lo que facilita la trazabilidad y el \emph{rollback}).
+  \item \textbf{Almacenamiento}: Azure Blob Storage con dos contenedores: \code{netguard-data}
+        (datos de referencia, lotes en espera \code{staging/}, lotes recibidos \code{incoming/}, manifiesto
+        \code{state/manifest.json}) y \code{netguard-models} (modelo vigente \code{production/}, histórico
+        \code{versions/vN/}, base de datos de MLflow \code{mlflow/mlflow.db}, artefactos de MLflow
+        y reportes).
+  \item \textbf{Orquestación MLOps}: GitHub Actions ejecuta CI, CD y CT; MLflow registra experimentos,
+        métricas, artefactos y versiones del modelo.
+  \item \textbf{Observabilidad}: Log Analytics recibe los logs del contenedor; la API expone
+        \code{/api/health} y \code{/api/metrics}; los reportes de drift se guardan en cada ejecución.
+\end{itemize}
+
+% =====================================================================
+\section{Herramientas, plataformas y aplicaciones necesarias}
+% =====================================================================
+
+\begin{longtable}{>{\raggedright}p{3.6cm} p{1.9cm} >{\raggedright\arraybackslash}p{9.2cm}}
+\caption{Herramientas y plataformas para el despliegue, mantenimiento e integración continua.}\label{tab:herramientas}\\
+\toprule
+\textbf{Herramienta} & \textbf{Versión} & \textbf{Uso en el proyecto} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Herramienta} & \textbf{Versión} & \textbf{Uso en el proyecto} \\
+\midrule\endhead
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Lenguaje y librerías de ML}}\\
+Python & 3.11 & Lenguaje de todo el sistema (pipelines, API, pruebas). \\
+scikit-learn & 1.5.2 & Isolation Forest, LOF, Autoencoder (\code{MLPRegressor}), DBSCAN, PCA, preprocesamiento y métricas. \\
+pandas / NumPy / PyArrow & 2.2 / 2.1 / 18.1 & ETL y manejo de logs en CSV/Parquet. \\
+SciPy & 1.14.1 & Prueba de Kolmogorov--Smirnov para \emph{data drift}. \\
+MLflow & 2.19.0 & \emph{Tracking} de experimentos, artefactos y \emph{Model Registry} (alias \code{champion}). \\
+SQLAlchemy & 2.0.36 & Motor del \emph{backend} SQLite de MLflow. Fijada explícitamente: con 2.1 MLflow 2.19 falla (ver sección~\ref{sec:troubleshooting}). \\
+azure-storage-blob & 12.24.0 & SDK de Blob Storage usado por \code{netguard.storage}. \\
+Matplotlib & 3.9.3 & Figuras de entrenamiento y de drift. \\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Aplicación}}\\
+FastAPI + Uvicorn & 0.115 / 0.32 & API REST, documentación OpenAPI y servidor ASGI. \\
+Chart.js & 4.4.7 & Gráficos del dashboard (CDN). \\
+Docker & 24+ & Empaquetado inmutable del servicio (imagen \code{python:3.11-slim}, usuario no root, \code{HEALTHCHECK}). \\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Integración y entrega continua}}\\
+Git + GitHub & -- & Control de versiones; repositorio \code{\reponame}. \\
+GitHub Actions & -- & Flujos CI (\code{ci.yml}), CD (\code{cd.yml}) y CT (\code{retrain.yml}). \\
+pytest + httpx & 8.3 / 0.28 & Pruebas unitarias, de API y de integración del pipeline. \\
+Ruff & 0.8.4 & Linter y estilo de código. \\
+GitHub CLI (\code{gh}) & 2.x & Configuración de secretos/variables y disparo manual de workflows. \\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Nube: Microsoft Azure (suscripción Azure for Students, región \azregion)}}\\
+Azure Container Apps & -- & Ejecución serverless del contenedor, HTTPS, revisiones, escalado 0--2 réplicas. \\
+Azure Container Registry & Basic & Registro privado de imágenes Docker versionadas (\code{<sha>-m<versión modelo>}). \\
+Azure Blob Storage & StorageV2 LRS & Datos, lotes de logs, modelos, base de datos y artefactos de MLflow. \\
+Log Analytics & -- & Logs del contenedor y métricas de la plataforma. \\
+Azure CLI (\code{az}) & 2.6x & Aprovisionamiento (\code{infra/azure\_setup.sh}) y despliegue desde CD. \\
+Entra ID -- Service Principal & -- & Identidad de GitHub Actions con rol \emph{Contributor} limitado al grupo de recursos. \\
+\multicolumn{3}{l}{\cellcolor{rowgray}\textbf{Datos}}\\
+UNSW-NB15 & 2015 & Flujos de red reales de laboratorio con 9 familias de ataques (Moustafa \& Slay, 2015). \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Estación de trabajo del equipo de mantenimiento.} Requiere Python 3.11, Git, Azure CLI,
+GitHub CLI y (opcional) Docker. Las cuentas necesarias son: GitHub con permisos de administración del
+repositorio y una suscripción de Azure con rol \emph{Owner} o \emph{Contributor + User Access Administrator}
+(para crear el Service Principal).
+
+% =====================================================================
+\section{Organización del código fuente}
+% =====================================================================
+
+El repositorio separa la \textbf{librería de ML} (\code{src/netguard}), los \textbf{pipelines}
+ejecutables, la \textbf{aplicación} y la \textbf{automatización}. Toda la configuración vive en un único
+archivo \code{params.yaml}: cambiar un umbral o un espacio de búsqueda no requiere tocar código.
+
+\begin{lstlisting}[caption={Estructura del repositorio.}]
+NetGuard-AI/
+|-- app/                       Servicio web (FastAPI)
+|   |-- main.py                endpoints REST, carga del modelo, contadores operativos
+|   |-- templates/index.html   dashboard
+|   `-- static/                app.js (gráficos), style.css
+|-- src/netguard/              Librería de ML (paquete Python instalable)
+|   |-- config.py              rutas y lectura de params.yaml
+|   |-- etl.py                 extracción/validación de logs + ingeniería de características
+|   |-- models.py              AnomalyDetector (IF / LOF / Autoencoder), métricas, grid search
+|   |-- training.py            rutina de entrenamiento común + registro en MLflow
+|   |-- devices.py             perfiles por host + DBSCAN + proyección PCA
+|   |-- drift.py               data drift: PSI + Kolmogorov-Smirnov
+|   |-- registry.py            bundle del modelo (joblib + metadata.json) + MLflow Registry
+|   |-- storage.py             abstracción Azure Blob Storage / almacenamiento local
+|   |-- inference.py           puntuación en línea, severidad, estadísticas del dashboard
+|   `-- plots.py               figuras de los reportes
+|-- pipelines/
+|   |-- prepare_data.py        Pipeline 1: ETL del dataset, particiones y lotes entrantes
+|   |-- train.py               Pipeline 2: entrenamiento inicial, ajuste, registro, publicación
+|   |-- retrain.py             Pipeline 3: entrenamiento continuo (drift -> retrain -> promote)
+|   `-- experiment_data_size.py  experimento fuera de línea: tamaño del set de entrenamiento
+|-- scripts/
+|   |-- download_data.py       descarga UNSW-NB15
+|   |-- simulate_traffic.py    libera nuevos lotes de logs (simula al sensor)
+|   `-- train_smoke_model.py   modelo pequeño para las pruebas de humo de CI
+|-- tests/                     pytest: ETL, modelos, drift, dispositivos, storage, API, pipeline
+|-- infra/azure_setup.sh       aprovisionamiento de Azure + secretos de GitHub (idempotente)
+|-- .github/workflows/         ci.yml, cd.yml, retrain.yml
+|-- data/sample/               muestras versionadas (pruebas y demo)
+|-- docs/informe/              este informe (LaTeX)
+|-- params.yaml                configuración central
+|-- reports/                   leaderboard, reporte de entrenamiento, figuras, experimentos
+|-- Dockerfile, .dockerignore
+|-- .gitattributes             fin de línea LF (scripts .sh ejecutables en Linux) y binarios
+|-- pyproject.toml             empaquetado, configuración de pytest y ruff
+`-- requirements.txt | requirements-train.txt | requirements-dev.txt
+\end{lstlisting}
+
+\subsection{Principios de diseño}
+\begin{itemize}
+  \item \textbf{Un solo ETL para entrenamiento e inferencia}: \code{etl.transform()} es determinista y sin
+        estado; lo usan los tres pipelines y la API, lo que evita el \emph{training--serving skew}.
+  \item \textbf{Preprocesamiento dentro del modelo}: cada \code{AnomalyDetector} contiene su
+        \code{ColumnTransformer} (log1p + estandarización, \emph{one-hot}) y su umbral calibrado; el
+        \emph{bundle} (\code{detector.joblib} + \code{metadata.json} + muestra de referencia para drift)
+        es la unidad que se versiona y despliega.
+  \item \textbf{Almacenamiento intercambiable}: \code{Storage} usa Azure Blob si existe la variable
+        \code{AZURE\_STORAGE\_\allowbreak CONNECTION\_STRING} y una carpeta local si no; así los pipelines se
+        ejecutan igual en la laptop, en las pruebas y en GitHub Actions.
+  \item \textbf{Dependencias por capas}: la imagen del servicio instala solo \code{requirements.txt};
+        los pipelines agregan \code{requirements-train.txt} (MLflow, SQLAlchemy, Azure SDK, Matplotlib)
+        y el desarrollo, \code{requirements-dev.txt} (pytest, httpx, ruff). Todas las versiones están fijadas.
+\end{itemize}
+
+\subsection{Configuración (\code{params.yaml}) y variables de entorno}
+
+\begin{table}[H]
+\centering\small
+\caption{Parámetros principales y variables de entorno.}
+\label{tab:config}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{6.4cm}L}
+\toprule
+\textbf{Clave / variable} & \textbf{Significado} \\
+\midrule
+\code{data.reference\_day}, \code{incoming\_day} & Período base de entrenamiento y período que simula producción. \\
+\code{training.candidates} & Espacio de búsqueda de hiperparámetros por familia de modelo. \\
+\code{training.max\_train\_rows}, \code{lof\_max\_rows} & Límites de filas (costos y memoria). \\
+\code{drift.psi\_threshold}, \code{max\_drift\_share} & PSI > 0.25 marca una variable; > 30\% de variables = drift del dataset. \\
+\code{drift.max\_alert\_rate\_ratio} & Prediction drift: tasa de alertas > 2$\times$ la esperada. \\
+\code{promotion.metric}, \code{min\_metric} & Métrica de promoción (PR-AUC) y piso de calidad (0.30). \\
+\code{alerts.severity} & Umbrales de riesgo para \code{medium} (1.0), \code{high} (1.5), \code{critical} (2.0). \\
+\midrule
+\code{AZURE\_STORAGE\_CONNECTION\_STRING} & Conexión a Blob Storage (secreto en GitHub y \code{.env} local). Si no existe, se usa \code{storage\_local/}. \\
+\code{NETGUARD\_LOCAL\_STORAGE} & Carpeta del almacenamiento local alternativo (por defecto \code{storage\_local}). \\
+\code{NETGUARD\_DATA\_CONTAINER}, \code{NETGUARD\_MODELS\_CONTAINER} & Nombres de contenedores (por defecto \code{netguard-data}, \code{netguard-models}). \\
+\code{MLFLOW\_TRACKING\_URI} & Opcional; por defecto SQLite en \code{mlruns/mlflow.db}. \\
+\code{MLFLOW\_ARTIFACT\_LOCATION} & Opcional; por defecto \code{wasbs://netguard-models@<cuenta>/mlflow-artifacts} si hay cadena de conexión. \\
+\midrule
+\code{MODEL\_DIR} & Carpeta del bundle servido (imagen: \code{/app/models/production}). \\
+\code{MAX\_UPLOAD\_MB} & Tamaño máximo de archivo en \code{/api/analyze} (25 MB). \\
+\code{DEMO\_FILE} & Tráfico de ejemplo que se analiza al arrancar (\code{data/sample/demo\_traffic.csv}). \\
+\code{PORT}, \code{NETGUARD\_ROOT} & Puerto de Uvicorn (8000) y raíz del proyecto dentro de la imagen (\code{/app}). \\
+\code{MODEL\_VERSION}, \code{GIT\_SHA} & Definidas por CD en la revisión para trazabilidad (también como \code{LABEL} de la imagen). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Secretos y variables de GitHub Actions (creados por \code{infra/azure\_setup.sh}).}
+\label{tab:secretos}
+\begin{tabularx}{\linewidth}{llLl}
+\toprule
+\textbf{Nombre} & \textbf{Tipo} & \textbf{Contenido} & \textbf{Lo usan} \\
+\midrule
+\code{AZURE\_CREDENTIALS} & secreto & JSON del Service Principal (\code{-{}-json-auth}), rol \emph{Contributor} sobre \code{\azrg}. & CD \\
+\code{AZURE\_STORAGE\_CONNECTION\_STRING} & secreto & Cadena de conexión de la cuenta \code{\azstorage}. & CD, CT \\
+\code{RESOURCE\_GROUP} & variable & \code{\azrg} & CD \\
+\code{ACR\_NAME} & variable & \code{\azacr} (la imagen es \code{<ACR>.azurecr.io/netguard-ai}). & CD \\
+\code{CONTAINER\_APP} & variable & \code{netguard-ai} & CD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+CI no usa secretos: entrena un modelo de humo con la muestra versionada, por lo que las \emph{pull requests}
+desde \emph{forks} se validan sin exponer credenciales. Las credenciales del ACR que usa Container Apps
+para descargar imágenes quedan guardadas en la configuración de la propia Container App (no en GitHub).
+
+% =====================================================================
+\section{Datos y modelos}
+% =====================================================================
+
+\subsection{Dataset}
+Se usa \textbf{UNSW-NB15} (Australian Centre for Cyber Security), en su exportación de flujos de red:
+\textbf{2\,059\,415 flujos}, 49 atributos (Argus/Bro-Zeek), IP y puertos de origen/destino,
+\emph{timestamps} y etiquetas de 9 familias de ataque (4.8\% del total). Las etiquetas \textbf{no se usan para
+entrenar}: solo para evaluar, simulando la retroalimentación de analistas. El día base
+(22-01-2015) tiene 989\,267 flujos (1.44\% de ataques) y el día que simula producción (18-02-2015),
+1\,036\,218; \code{prepare\_data.py} toma una muestra de 120\,000 flujos del día base
+(\code{reference\_rows}) y 13 lotes horarios de 15\,000 flujos del segundo día.
+
+\begin{table}[H]
+\centering\small
+\caption{Uso del dataset en el ciclo de vida.}
+\begin{tabularx}{\linewidth}{lrrL}
+\toprule
+\textbf{Conjunto} & \textbf{Flujos} & \textbf{Anomalías} & \textbf{Uso} \\
+\midrule
+Referencia -- train & 72\,000 & 1.42\% & Entrenamiento (período base, 22-01-2015); se usan hasta 60\,000 filas (\code{max\_train\_rows}). \\
+Referencia -- valid & 24\,000 & 1.45\% & Ajuste de hiperparámetros y calibración del umbral. \\
+Referencia -- test  & 24\,000 & 1.59\% & Evaluación final (no usada en ninguna decisión). \\
+Lotes entrantes     & 13 $\times$ 15\,000 & 6--9\% & Logs horarios del 18-02-2015 que llegan a producción; alimentan el CT. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{ETL e ingeniería de características}
+El pipeline de extracción y transformación (\code{etl.py}) valida el esquema mínimo (protocolo, estado,
+servicio, bytes, paquetes, duración), convierte tipos, descarta registros imposibles (contadores
+negativos) y duplicados, normaliza categorías (valores desconocidos $\rightarrow$ \code{other}) y deriva
+características: razón de bytes y de paquetes, bytes por paquete en cada sentido y clase de puerto
+destino (\emph{well-known}, registrado, dinámico). Se usan \textbf{37 variables numéricas y 4 categóricas}.
+
+\textbf{Exclusión deliberada}: \code{sttl}, \code{dttl} y \code{ct\_state\_ttl} son artefactos del
+laboratorio UNSW-NB15 que revelan la etiqueta (los ataques salen con TTL característicos); incluirlos
+inflaría artificialmente las métricas y el modelo no generalizaría a otra red. También se excluyen las
+secuencias TCP aleatorias (\code{stcpb}, \code{dtcpb}), las IP y los puertos crudos.
+
+Preprocesamiento dentro del modelo: $\log(1+x)$ con recorte en 0 y estandarización para numéricas;
+\emph{one-hot} con categorías fijas para categóricas.
+
+\subsection{Modelos y optimización de hiperparámetros}
+
+\begin{table}[H]
+\centering\small
+\caption{Familias de modelos, espacio de búsqueda y configuración óptima (criterio: PR-AUC en validación).}
+\begin{tabularx}{\linewidth}{lLl}
+\toprule
+\textbf{Modelo} & \textbf{Espacio de búsqueda} & \textbf{Óptimo} \\
+\midrule
+Isolation Forest & \code{n\_estimators} $\in\{100,200\}$, \code{max\_samples} $\in\{256,1024\}$, \code{max\_features} $\in\{0.6,1.0\}$ & 200 / 256 / 0.6 \\
+LOF (novelty) & \code{n\_neighbors} $\in\{20,50\}$ (15\,000 filas) & 20 \\
+Autoencoder (MLP) & capas $\in\{[32,8,32],[64,16,64]\}$, \code{alpha} $\in\{10^{-4},10^{-3}\}$, 60 épocas, \emph{early stopping} & [32,8,32] / $10^{-4}$ \\
+DBSCAN (dispositivos) & \code{eps} $\in\{0.8,\dots,2.5\}$, \code{min\_samples} $\in\{2,3\}$ (criterio: silhouette) & 1.2 / 2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cada detector produce un \emph{anomaly score} (mayor = más anómalo): $-$\code{score\_samples} para
+Isolation Forest y LOF, y el error cuadrático de reconstrucción para el Autoencoder. El umbral se
+calibra maximizando F1 en validación y el puntaje se reescala a \emph{risk} $= (s - \tilde s)/(\tau - \tilde s)$,
+donde $\tilde s$ es la mediana en entrenamiento y $\tau$ el umbral; así \emph{risk} $=1$ es siempre la
+frontera de decisión, independientemente del modelo.
+
+\subsection{Evaluación}
+Como la prevalencia de anomalías es de solo 1.6\%, la métrica principal es \textbf{PR-AUC} (precisión
+promedio), cuyo valor aleatorio es 0.016 (el campeón obtiene 0.360, unas 22 veces el azar); se reportan además ROC-AUC, precisión, recall, F1 y
+precisión en el 1\% con mayor riesgo.
+
+\begin{table}[H]
+\centering\small
+\caption{Mejor configuración de cada familia sobre la partición de prueba (24\,000 flujos).}
+\label{tab:modelos}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Modelo} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Precisión} & \textbf{Recall} & \textbf{F1} & \textbf{P@1\%} \\
+\midrule
+\textbf{Isolation Forest} & \textbf{0.984} & \textbf{0.360} & \textbf{0.419} & \textbf{0.696} & \textbf{0.523} & \textbf{0.392} \\
+Autoencoder      & 0.930 & 0.231 & 0.369 & 0.225 & 0.280 & 0.362 \\
+LOF              & 0.569 & 0.035 & 0.080 & 0.058 & 0.067 & 0.087 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.56\linewidth}\includegraphics[width=\linewidth]{figuras/model_comparison.png}\end{subfigure}\hfill
+  \begin{subfigure}{0.42\linewidth}\includegraphics[width=\linewidth]{figuras/pr_curves.png}\end{subfigure}
+  \caption{Comparación de modelos y curvas precisión--recall en la partición de prueba.}
+\end{figure}
+
+\paragraph{Interpretación.} Isolation Forest es el campeón: aísla los flujos raros con pocos cortes
+aleatorios y detecta el 95\% de los ataques \emph{generic}, 83\% de \emph{shellcode} y 78\% de
+\emph{analysis}, con solo 1.6\% de falsas alarmas sobre tráfico normal. LOF tiene un desempeño cercano al
+azar: muchos ataques de UNSW-NB15 son flujos repetitivos y masivos que forman \textbf{regiones densas},
+y un método de densidad local no los considera atípicos. El Autoencoder ordena bien (ROC-AUC 0.93) pero
+con menor recall al umbral óptimo.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{figuras/risk_distribution.png}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{figuras/recall_by_attack.png}\end{subfigure}
+  \caption{Distribución del riesgo del campeón y tasa de alerta por categoría de tráfico.}
+\end{figure}
+
+\subsection{Experimento: tamaño del conjunto de entrenamiento}
+\label{sec:datasize}
+El entrenamiento usa como máximo 60\,000 flujos (\code{max\_train\_rows}). Para comprobar si ese límite
+cuesta calidad, \code{pipelines/experiment\_data\_size.py} usa \textbf{todo el día base} (989\,267 flujos,
+1.44\% de ataques): separa una partición de prueba fija de 100\,000 flujos y una de validación de 50\,000,
+y entrena cada familia con subconjuntos crecientes del resto (\emph{pool} de 839\,267 flujos), con los
+hiperparámetros óptimos de la tabla anterior. El umbral se calibra en validación y todos los modelos se
+evalúan sobre la misma prueba. LOF se limita a 60\,000 filas porque guarda los datos de entrenamiento y su
+costo crece de forma cuadrática. Ejecución: \code{python -m pipelines.experiment\_data\_size} (12 núcleos,
+una sola semilla); resultados en \code{reports/experiments/data\_size.csv}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Calidad y costo según el número de flujos de entrenamiento (prueba: 100\,000 flujos del día base).}
+\label{tab:datasize}
+\begin{tabular}{lrcccrr}
+\toprule
+\textbf{Modelo} & \textbf{Filas} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{F1} & \textbf{Ajuste (s)} & \textbf{Tamaño (MB)} \\
+\midrule
+\multirow{7}{*}{Isolation Forest}
+ & 10\,000  & 0.977 & 0.341 & 0.433 & 0.5  & 2.2 \\
+ & 30\,000  & 0.972 & 0.322 & 0.412 & 1.1  & 2.2 \\
+ & 60\,000  & 0.981 & 0.331 & 0.477 & 2.9  & 2.2 \\
+ & 120\,000 & 0.972 & 0.333 & 0.396 & 7.4  & 2.2 \\
+ & 250\,000 & 0.976 & 0.291 & 0.433 & 17.9 & 2.2 \\
+ & 500\,000 & 0.979 & 0.282 & 0.413 & 39.4 & 2.2 \\
+ & 839\,267 (todo) & 0.973 & 0.344 & 0.409 & 67.5 & 2.2 \\
+\midrule
+\multirow{7}{*}{Autoencoder}
+ & 10\,000  & 0.940 & 0.158 & 0.232 & 1.1  & 0.14 \\
+ & 30\,000  & 0.911 & 0.146 & 0.228 & 2.9  & 0.14 \\
+ & 60\,000  & 0.929 & 0.182 & 0.260 & 7.0  & 0.14 \\
+ & 120\,000 & 0.941 & 0.220 & 0.301 & 14.0 & 0.14 \\
+ & 250\,000 & 0.917 & 0.158 & 0.218 & 13.7 & 0.13 \\
+ & 500\,000 & 0.946 & 0.184 & 0.274 & 36.7 & 0.13 \\
+ & 839\,267 (todo) & 0.942 & 0.172 & 0.260 & 78.3 & 0.14 \\
+\midrule
+\multirow{3}{*}{LOF}
+ & 10\,000  & 0.605 & 0.041 & 0.096 & 0.5  & 7.3 \\
+ & 30\,000  & 0.550 & 0.024 & 0.059 & 2.0  & 21.9 \\
+ & 60\,000  & 0.519 & 0.018 & 0.043 & 6.0  & 43.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figuras/data_size.png}
+  \caption{PR-AUC (izquierda) y tiempo de ajuste (derecha) frente al número de flujos de entrenamiento
+  (ejes logarítmicos).}
+  \label{fig:datasize}
+\end{figure}
+
+\paragraph{Interpretación.}
+\begin{itemize}
+  \item \textbf{Más datos no mejoran a Isolation Forest.} Con 84 veces más filas (de 10\,000 a 839\,267),
+        el PR-AUC oscila entre 0.28 y 0.34 sin tendencia, y el tiempo de ajuste pasa de 0.5 a 67.5 s
+        (unas 125 veces más). Es lo que se espera del algoritmo: cada árbol se construye con una submuestra de
+        \code{max\_samples}=256 flujos, así que el tamaño del conjunto solo cambia de dónde salen esas
+        submuestras. El modelo pesa siempre 2.2 MB.
+  \item \textbf{El Autoencoder tampoco mejora de forma sostenida}: su mejor valor (0.220 con 120\,000 filas)
+        no se mantiene con más datos (0.172 con todo el \emph{pool}). Con una sola semilla, la variación
+        entre tamaños es del mismo orden que el ruido del entrenamiento (inicialización y \emph{early
+        stopping}). Además, con 1.44\% de contaminación, más datos también significa más ataques
+        repetitivos que la red aprende a reconstruir como ``normales''.
+  \item \textbf{LOF empeora y se vuelve más costoso}: su PR-AUC baja de 0.041 a 0.018 y el modelo crece
+        linealmente (de 7 a 44 MB), porque las ráfagas de ataques forman regiones cada vez más densas.
+  \item \textbf{Decisión operativa}: el límite de 60\,000 filas no tiene un costo de calidad medible y
+        mantiene el reentrenamiento en segundos en los runners de GitHub. Para mejorar el detector conviene
+        invertir en \emph{datos más recientes y representativos} (la ventana del CT) y en mejores
+        variables, no en más volumen del mismo período.
+\end{itemize}
+\textbf{Advertencia}: estas cifras usan otra partición de prueba (100\,000 flujos) que la
+tabla~\ref{tab:modelos} (24\,000 flujos), por lo que no son directamente comparables entre sí; la
+conclusión se apoya en la tendencia dentro de cada familia, no en los valores absolutos.
+
+\subsection{Agrupamiento de dispositivos (DBSCAN)}
+Cada host se resume con 19 rasgos (volumen, diversidad de destinos y puertos, mezcla de protocolos,
+servicios y estados, tamaño medio de paquete). DBSCAN con \code{eps}=1.2 y \code{min\_samples}=2 obtiene
+4 grupos con \textbf{silhouette 0.882} y un índice de Rand ajustado de \textbf{0.81} respecto de los roles
+reales del laboratorio: clientes, servidores e infraestructura interna quedan en grupos propios, y
+\textbf{los 4 hosts atacantes (175.45.176.0--3) son marcados como dispositivos atípicos} sin haber visto
+ninguna etiqueta.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figuras/device_clusters.png}
+  \caption{Grupos de dispositivos encontrados por DBSCAN (proyección PCA).}
+\end{figure}
+
+% =====================================================================
+\section{Consideraciones de despliegue inicial}
+% =====================================================================
+
+\subsection{Recursos de Azure}
+
+\begin{table}[H]
+\centering\small
+\caption{Recursos creados por \code{infra/azure\_setup.sh} (grupo \code{\azrg}, región \code{\azregion}).}
+\begin{tabularx}{\linewidth}{llL}
+\toprule
+\textbf{Recurso} & \textbf{Nombre} & \textbf{Configuración} \\
+\midrule
+Resource Group & \code{\azrg} & Agrupa todo; etiqueta \code{project=netguard-ai}. \\
+Storage Account & \code{\azstorage} & StorageV2, LRS, TLS 1.2, sin acceso público a blobs. \\
+Container Registry & \code{\azacr} & SKU Basic, usuario administrador para Container Apps. \\
+Log Analytics & \code{netguard-logs} & Destino de logs del entorno de Container Apps. \\
+Container Apps Env. & \code{netguard-env-std} & Entorno con perfiles de carga de trabajo (\code{-{}-environment-mode WorkloadProfiles}); la app corre en el perfil \emph{Consumption} (serverless). No usar el modo \emph{express} (sección~\ref{sec:troubleshooting}). \\
+Container App & \code{netguard-ai} & 0.5 vCPU, 1 GiB, ingreso HTTPS externo, réplicas 0--2. Se crea con una imagen
+                 de ejemplo (\code{k8se/quickstart}, puerto 80); el primer CD fija el puerto 8000 (\code{ingress update}). \\
+Service Principal & \code{netguard-github-actions} & Rol \emph{Contributor} solo sobre \code{\azrg}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Organización de Azure Blob Storage (contrato entre pipelines, CD y simulador).}
+\label{tab:blobs}
+\begin{tabularx}{\linewidth}{lL}
+\toprule
+\textbf{Ruta} & \textbf{Contenido / quién escribe $\rightarrow$ quién lee} \\
+\midrule
+\code{netguard-data/reference/} & Particiones procesadas \code{reference\_\{train,valid,test\}.parquet} y \code{prepare\_summary.json}; \code{prepare\_data} $\rightarrow$ \code{train}, \code{retrain}. \\
+\code{netguard-data/staging/} & 13 lotes crudos pendientes; \code{prepare\_data} $\rightarrow$ \code{simulate\_traffic}. \\
+\code{netguard-data/incoming/} & Lotes crudos ``recibidos del sensor''; \code{simulate\_traffic} $\rightarrow$ \code{retrain}. \\
+\code{netguard-data/state/manifest.json} & Lotes ya procesados e historial de las últimas 50 decisiones; \code{retrain}. \\
+\code{netguard-models/production/} & Bundle vigente (\code{detector.joblib}, \code{metadata.json}, muestra de referencia); \code{train}/\code{retrain} $\rightarrow$ CD, \code{retrain}. \\
+\code{netguard-models/versions/vN/} & Copia de cada versión promovida por CT (la v1 inicial vive en \code{production/} y en MLflow). \\
+\code{netguard-models/mlflow/mlflow.db} & Base SQLite de MLflow (se descarga, se actualiza y se vuelve a subir en cada ejecución). \\
+\code{netguard-models/mlflow-artifacts/} & Artefactos de las corridas de MLflow (incluido el bundle de cada versión registrada). \\
+\code{netguard-models/reports/} & \code{training\_report.json} y \code{retrain\_<timestamp>.json}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Procedimiento de despliegue inicial}
+\begin{enumerate}
+  \item \textbf{Clonar y preparar el entorno local}
+\begin{lstlisting}
+git clone \repourl && cd NetGuard-AI
+python -m venv .venv && source .venv/Scripts/activate   # Linux/macOS: .venv/bin/activate
+pip install -r requirements-dev.txt && pip install -e .
+\end{lstlisting}
+  \item \textbf{Autenticarse en Azure y GitHub.} En suscripciones Azure for Students el directorio exige
+        MFA: \code{az login} sin parámetros no lista la suscripción. Usar el inquilino explícito:
+\begin{lstlisting}
+az login --tenant <TENANT_ID>        # abre el navegador y completa el MFA
+gh auth login
+\end{lstlisting}
+  \item \textbf{Aprovisionar la infraestructura} (idempotente; crea los recursos, el Service Principal,
+        los secretos \code{AZURE\_CREDENTIALS} y \code{AZURE\_STORAGE\_CONNECTION\_STRING}, las variables
+        \code{RESOURCE\_GROUP}, \code{ACR\_NAME}, \code{CONTAINER\_APP} en GitHub y un \code{.env} local):
+\begin{lstlisting}
+bash infra/azure_setup.sh                  # LOCATION=eastus2 por defecto
+set -a; source .env; set +a                # exporta la cadena de conexión
+\end{lstlisting}
+        El script admite \code{LOCATION}, \code{RG}, \code{SUFFIX} y \code{REPO} como variables de entorno;
+        reutiliza el sufijo guardado en la etiqueta \code{suffix} del grupo de recursos, por lo que
+        volver a ejecutarlo no crea recursos duplicados. En Windows debe correr en Git Bash; el script ya
+        exporta \code{MSYS\_NO\_PATHCONV=1} (ver sección~\ref{sec:troubleshooting}).
+  \item \textbf{Cargar datos y entrenar la versión 1 del modelo}:
+\begin{lstlisting}
+python scripts/download_data.py            # UNSW-NB15 -> data/raw/
+python -m pipelines.prepare_data --upload  # referencia + 13 lotes en staging/
+python -m pipelines.train --upload         # grid search, MLflow, modelo v1 -> production/
+\end{lstlisting}
+  \item \textbf{Primer despliegue}: un \code{git push} a \code{main} (o \emph{Run workflow} en
+        \code{CD - Deploy to Azure}) ejecuta CI, construye la imagen con el modelo v1, la publica en ACR
+        y crea la revisión en Container Apps. La URL pública queda en el resumen del workflow.
+\end{enumerate}
+
+\subsection{Consideraciones}
+\label{sec:consideraciones}
+\begin{itemize}
+  \item \textbf{Política de regiones}: la suscripción de estudiante solo permite \code{canadacentral},
+        \code{brazilsouth}, \code{mexicocentral}, \code{eastus2} y \code{centralus}; otra región falla con
+        \emph{RequestDisallowedByPolicy}.
+  \item \textbf{Modo del entorno de Container Apps}: desde la extensión \code{containerapp} 1.3.0b,
+        \code{az containerapp env create} crea entornos \emph{express} por defecto, que no pueden
+        descargar imágenes de un ACR privado. El script pasa \code{-{}-environment-mode WorkloadProfiles};
+        si el entorno se crea a mano (portal o CLI) debe usarse ese mismo modo. Recrear el entorno o la app
+        cambia la URL pública: actualizar \code{APP\_URL} en \code{.env} y avisar a los consumidores de la API.
+  \item \textbf{Costos}: Container Apps escala a cero (cuota gratuita mensual de vCPU-s y GiB-s); ACR Basic
+        es el costo fijo principal ($\approx$ USD 5/mes); Storage y Log Analytics cuestan centavos con este
+        volumen. Todo se cubre con el crédito de Azure for Students. Para el día de la demostración se
+        puede fijar \code{-{}-min-replicas 1} y evitar el arranque en frío ($\approx$ 20--30 s).
+  \item \textbf{Seguridad}: los secretos solo existen en GitHub Secrets y en \code{.env} (excluido por
+        \code{.gitignore}); el Service Principal tiene permisos mínimos sobre un grupo de recursos; el
+        contenedor corre como usuario no root (UID 10001); el Storage no permite acceso público; los
+        archivos subidos están limitados a 25 MB y se validan contra el esquema.
+  \item \textbf{Recursos del contenedor}: el modelo ocupa $\approx$ 3 MB y la API usa $<$ 400 MB de RAM; 0.5
+        vCPU / 1 GiB es suficiente. Se usa un solo \emph{worker} por réplica y se escala horizontalmente.
+  \item \textbf{Dependencia externa}: el dashboard carga Chart.js desde un CDN; en una red sin Internet
+        debe servirse desde \code{app/static}.
+\end{itemize}
+
+% =====================================================================
+\section{Flujos de mantenimiento e integración continua}
+% =====================================================================
+
+\subsection{Visión general}
+
+\begin{table}[H]
+\centering\small
+\caption{Workflows de GitHub Actions.}
+\begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}p{5.6cm}L}
+\toprule
+\textbf{Workflow} & \textbf{Archivo} & \textbf{Disparadores} & \textbf{Propósito} \\
+\midrule
+CI & \code{ci.yml} & \emph{pull request}, push a ramas $\neq$ main, manual, llamada desde CD & Calidad del código y del modelo; imagen funcional. \\
+CD & \code{cd.yml} & push a \code{main} (salvo \code{docs/**}, \code{*.md}), manual, llamada desde CT & Publicar la versión vigente del código + modelo en Azure. \\
+CT & \code{retrain.yml} & \code{cron} lunes 06:00 UTC, manual (\code{simulate\_batches}, \code{force}) & Mantener el modelo vigente frente a datos nuevos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Matriz de responsabilidades de los jobs: qué ejecutan, qué credenciales usan, qué producen y qué
+ocurre si fallan.}
+\label{tab:matriz}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.0cm}L}
+\toprule
+\textbf{Job} & \textbf{Ejecuta} & \textbf{Credenciales} & \textbf{Produce} & \textbf{Si falla} \\
+\midrule
+CI / \code{test} & \code{ruff check .}, \code{pytest} (23 pruebas) & ninguna & artefacto \code{test-report} (JUnit) & PR en rojo; CD no se ejecuta. \\
+CI / \code{docker} & modelo de humo, \code{docker build}, contenedor + 4 sondas HTTP & ninguna & logs del contenedor & Igual que \code{test}: imagen rota nunca llega a ACR. \\
+CD / \code{ci} & CI completo (\code{workflow\_call}) & ninguna & -- & No hay despliegue. \\
+CD / \code{deploy} & descarga del bundle, build/push, \code{containerapp update}, humo en producción & \code{AZURE\_CREDENTIALS}, \code{AZURE\_STORAGE\_\allowbreak CONNECTION\_STRING} & imagen \code{<sha7>-m<v>} en ACR, nueva revisión & Si falla antes del \code{update}, producción no cambia; si falla la prueba de humo, la nueva revisión puede estar activa: aplicar \emph{rollback} (runbook). \\
+CT / \code{retrain} & \code{simulate\_traffic} (opcional), \code{pipelines.retrain} & \code{AZURE\_STORAGE\_\allowbreak CONNECTION\_STRING} & corridas MLflow, \code{retrain-reports-<n>}, manifiesto, bundle promovido & El manifiesto no se actualiza: los lotes se reprocesan en la siguiente ejecución. \\
+CT / \code{deploy} & CD completo si \code{promoted == 'true'} & \code{secrets: inherit} & nueva revisión con el modelo vN & El modelo queda en \code{production/} pero no servido: relanzar CD manualmente. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Integración continua (CI)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm]
+  \node[gh] (a) {checkout\\Python 3.11};
+  \node[box, right=of a] (b) {ruff\\lint};
+  \node[box, right=of b] (c) {pytest\\23 pruebas};
+  \node[box, right=of c] (d) {modelo de humo\\(muestra)};
+  \node[box, right=of d] (e) {docker\\build};
+  \node[box, right=of e] (f) {contenedor:\\health, predict,\\analyze, UI};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+  \node[lbl, below=1mm of c] {JUnit como artefacto};
+\end{tikzpicture}
+\caption{Pipeline de CI: un fallo en cualquier paso bloquea la fusión y el despliegue.}
+\end{figure}
+
+La suite de pruebas cubre: ETL (esquema, registros inválidos y duplicados, categorías desconocidas),
+las tres familias de modelos, la \textbf{compuerta de calidad} (ROC-AUC $>$ 0.85 y PR-AUC $>$ 3$\times$ la
+prevalencia sobre la muestra versionada), la calibración del umbral, la detección de drift (sin drift en
+la misma distribución y con drift en tráfico desplazado), el clustering de dispositivos, el
+almacenamiento, todos los endpoints de la API y \textbf{el ciclo completo de reentrenamiento} sobre
+almacenamiento local (ingesta, drift, reentrenamiento, champion vs.\ challenger, registro en MLflow,
+manifiesto e idempotencia).
+
+\subsection{Entrega continua (CD)}
+\begin{enumerate}
+  \item Reutiliza CI completo (\code{uses: ./.github/workflows/ci.yml}); si falla, no se despliega.
+  \item Descarga el \emph{bundle} de \code{netguard-models/production} y lee su versión.
+  \item \code{azure/login} con el Service Principal; \code{docker build} con etiquetas
+        \code{<sha7>-m<versión>} y \code{latest}; \code{docker push} a ACR.
+  \item Fija el puerto con \code{az containerapp ingress update -{}-target-port 8000} (idempotente) y ejecuta
+        \code{az containerapp update -{}-image} \code{<ACR>/netguard-ai:<sha7>-m<versión>} con las variables
+        \code{MODEL\_VERSION} y \code{GIT\_SHA}: Container Apps crea una nueva \textbf{revisión} con nombre
+        generado automáticamente y le envía el tráfico (modo de revisión única). No se usa
+        \code{-{}-revision-suffix}: el entorno de la suscripción lo rechaza (sección~\ref{sec:troubleshooting});
+        la trazabilidad la dan la etiqueta de la imagen y las variables de entorno de la revisión.
+  \item \textbf{Prueba de humo en producción}: hasta 30 intentos cada 10 s esperando que \code{/api/health}
+        reporte la versión de modelo esperada (cubre el arranque en frío) y luego una predicción real; si
+        no, el workflow falla y queda en rojo.
+\end{enumerate}
+El job usa el \emph{environment} \code{production} de GitHub (la URL desplegada aparece en la página del
+repositorio y se pueden añadir aprobaciones manuales sin cambiar el YAML). La concurrencia
+\code{deploy-production} serializa los despliegues para que nunca se ejecuten dos a la vez. Los
+\emph{push} que solo modifican \code{docs/**} o archivos \code{*.md} no disparan CD (\code{paths-ignore}).
+
+\subsection{Entrenamiento continuo (CT) -- mantenimiento del modelo}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 6mm]
+  \node[gh] (sync) {1. Sincronizar\\\scriptsize bundle, MLflow,\\\scriptsize manifiesto};
+  \node[box, right=of sync] (etl) {2. Ingesta + ETL\\\scriptsize lotes nuevos de\\\scriptsize \code{incoming/}};
+  \node[ml, right=of etl] (mon) {3. Monitoreo\\\scriptsize data drift (PSI/KS)\\\scriptsize prediction drift};
+  \node[box, right=of mon, diamond, aspect=1.6, inner sep=1pt] (dec) {\scriptsize ¿drift o\\\scriptsize calidad baja?};
+  \node[ml, below=9mm of dec] (tr) {5. Reentrenar\\\scriptsize ventana limpia\\\scriptsize + grid search};
+  \node[box, left=of tr, diamond, aspect=1.6, inner sep=1pt] (cmp) {\scriptsize challenger\\\scriptsize $\geq$ champion?};
+  \node[ml, left=of cmp] (reg) {7. MLflow Registry\\\scriptsize alias \code{champion}\\\scriptsize o tag \code{rejected}};
+  \node[gh, left=of reg] (cd) {8. CD\\\scriptsize redespliegue\\\scriptsize automático};
+  \draw[arr] (sync)--(etl); \draw[arr] (etl)--(mon); \draw[arr] (mon)--(dec);
+  \draw[arr] (dec)--node[lbl,right]{sí}(tr); \draw[arr] (tr)--(cmp);
+  \draw[arr] (cmp)--node[lbl,above]{sí / no}(reg); \draw[arr] (reg)--node[lbl,above]{promovido}(cd);
+  \draw[arr] (dec.north) -- ++(0,5mm) -| node[lbl,pos=0.25,above]{no: se conserva el modelo; solo se registra el monitoreo} (sync.north);
+\end{tikzpicture}
+\caption{Pipeline de entrenamiento continuo (\code{pipelines/retrain.py}, workflow \code{retrain.yml}).}
+\end{figure}
+
+\paragraph{Criterios de reentrenamiento.}
+\begin{itemize}
+  \item \textbf{Data drift}: para cada variable numérica se calcula el PSI sobre deciles de la referencia
+        y la prueba KS; para categóricas, el PSI de frecuencias. Una variable deriva si PSI $>$ 0.25 (o KS
+        significativo con PSI $>$ 0.125); hay drift del dataset si deriva más del 30\% de las variables.
+  \item \textbf{Prediction drift}: la tasa de alertas sobre los datos nuevos supera 2 veces la medida al
+        entrenar (señal temprana de una ola de ataques o de un cambio de la red).
+  \item \textbf{Calidad baja}: PR-AUC del campeón sobre los datos con retroalimentación $<$ 0.30.
+  \item \textbf{Forzado}: entrada \code{force} del workflow.
+\end{itemize}
+
+\paragraph{Ventana de entrenamiento autolimpiada.} La ventana reciente son los últimos
+$\max(3, n)$ lotes procesados, con $n$ = lotes nuevos y 3 = \code{window\_batches}, barajados y divididos
+60/20/20. El challenger se entrena con 20\,000 flujos de
+referencia más el 60\% de la ventana, \textbf{excluyendo los flujos que el campeón ya marcó como
+alerta} (están en investigación). Sin este paso, los ataques de la ventana contaminan lo que el modelo
+aprende como ``normal'' y el challenger empeora; con él, el pipeline sigue siendo no supervisado.
+
+\paragraph{Promoción champion vs.\ challenger.} Ambos se evalúan sobre el \emph{mismo} holdout (8\,000 flujos de
+la referencia de prueba + 20\% de la ventana); la validación usa 8\,000 de referencia + otro 20\%. El challenger se promueve solo si su PR-AUC es mayor o igual que
+la del campeón y supera el piso de 0.30. Si se promueve: se publica en \code{production/} y
+\code{versions/vN/}, recibe el alias \code{champion} en MLflow y el job \code{deploy} llama a CD. Si no, se
+registra con la etiqueta \code{status=rejected} y producción no cambia. Toda versión guarda además
+las etiquetas \code{holdout\_pr\_auc} y \code{champion\_holdout\_pr\_auc}.
+
+\paragraph{Trazabilidad.} Cada ejecución deja: corrida \code{monitoring} y \code{retraining} en MLflow (con
+corridas anidadas por candidato), reporte JSON y gráfico de drift como artefactos del workflow, resumen en
+la página del run (\code{GITHUB\_STEP\_SUMMARY}) e historial en \code{state/manifest.json}.
+
+\subsection{Procedimientos operativos (runbook)}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lL}
+\toprule
+\textbf{Tarea} & \textbf{Procedimiento} \\
+\midrule
+Cambiar código & Rama + \emph{pull request} (CI) $\rightarrow$ fusión a \code{main} (CD automático). \\
+Forzar reentrenamiento & Actions $\rightarrow$ \emph{CT - Continuous Training} $\rightarrow$ Run workflow, \code{force = true}
+                         (o \code{gh workflow run retrain.yml -f force=true}). \\
+Rollback de la app & \code{az containerapp revision list -g \azrg -n netguard-ai} y
+                     \code{az containerapp ingress traffic set ... -{}-revision-weight <rev-anterior>=100}. \\
+Rollback del modelo & Copiar \code{versions/vN/} a \code{production/} en Blob (la v1 inicial no está en
+                      \code{versions/}: se recupera del artefacto \code{bundle} de su corrida en MLflow), mover el
+                      alias \code{champion} en MLflow y ejecutar CD (\code{gh workflow run cd.yml}). \\
+Estado de los lotes & \code{python scripts/simulate\_traffic.py -{}-status} (liberados / pendientes). \\
+Reentrenar en local sin publicar & \code{python -m pipelines.retrain -{}-no-sync} (usa el bundle local y \code{storage\_local/}). \\
+Ajustar umbrales & Editar \code{params.yaml} (\code{drift}, \code{promotion}, \code{alerts}) vía PR. \\
+Ver experimentos & Descargar \code{mlflow/mlflow.db} y \code{mlflow ui -{}-backend-store-uri sqlite:///mlruns/mlflow.db}. \\
+Logs de producción & \code{az containerapp logs show -g \azrg -n netguard-ai -{}-follow} o Log Analytics. \\
+Rotar secretos & \code{az storage account keys renew}, \code{az ad sp credential reset} y actualizar los
+                 secretos con \code{gh secret set}. \\
+Reiniciar la demo & \code{python scripts/simulate\_traffic.py -{}-reset} (vacía \code{incoming/} y el manifiesto). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Solución de problemas (errores reales encontrados)}
+\label{sec:troubleshooting}
+Los siguientes problemas aparecieron durante la construcción y el despliegue del sistema; se documentan
+con su síntoma, causa y solución aplicada para que el equipo de TI no tenga que diagnosticarlos de nuevo.
+
+\begin{longtable}{>{\raggedright}p{4.1cm} >{\raggedright}p{4.6cm} >{\raggedright\arraybackslash}p{6.0cm}}
+\caption{Problemas conocidos y su solución.}\label{tab:troubleshooting}\\
+\toprule
+\textbf{Síntoma} & \textbf{Causa} & \textbf{Solución} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Síntoma} & \textbf{Causa} & \textbf{Solución} \\
+\midrule\endhead
+\code{az login} termina sin error pero no lista la suscripción \emph{Azure for Students} (o
+\code{az account show} falla). &
+El inquilino de la universidad exige MFA; el inicio de sesión sin inquilino explícito no obtiene un token
+válido para ese directorio. &
+\code{az login -{}-tenant <TENANT\_ID>} y completar el MFA en el navegador; verificar con
+\code{az account show}. \\
+\midrule
+\code{az ad sp create-for-rbac -{}-scopes /subscriptions/...} falla con un \emph{scope} inválido del tipo
+\code{C:/Program Files/Git/\allowbreak subscriptions/...}. &
+Git Bash (MSYS) convierte los argumentos que empiezan con \code{/} en rutas de Windows. &
+\code{export MSYS\_NO\_PATHCONV=1} antes de los comandos \code{az} (ya incluido en
+\code{infra/azure\_setup.sh}). Alternativa: ejecutar el script en Linux, WSL o Cloud Shell. \\
+\midrule
+CD falla en \code{az containerapp update ... -{}-revision-suffix r<run>-<intento>} con
+\code{ExpressRevision\allowbreak Suffix\allowbreak NotSupported}. &
+El primer entorno se creó en modo \emph{express} (valor por defecto de la extensión
+\code{containerapp} 1.3.0b6), que no admite fijar sufijos de revisión. &
+Se eliminó el parámetro (commit \code{5b7bedb}); Container Apps genera el nombre de la revisión y la
+trazabilidad se mantiene con la etiqueta de imagen \code{<sha7>-m<versión>} y las variables
+\code{GIT\_SHA}/\code{MODEL\_VERSION}. El CD actual no depende del sufijo. \\
+\midrule
+CD falla al activar la revisión: \code{BuildFailed: Authentication failed when pulling container image}
+desde \code{<ACR>.azurecr.io}. &
+Los entornos \emph{express} (por defecto en la extensión \code{containerapp} 1.3.0b6) no pueden descargar
+imágenes de un ACR privado: las credenciales de usuario/contraseña del registro se descartan en silencio y
+la identidad administrada se rechaza con \code{ExpressRegistry\allowbreak SystemIdentity\allowbreak NotSupported}. &
+Recrear el entorno con \code{az containerapp env create ... -{}-environment-mode WorkloadProfiles}
+(entorno \code{netguard-env-std}, ya incluido en \code{infra/azure\_setup.sh}) y volver a crear la
+Container App en él. Al recrearla cambia el FQDN: la URL pasó a \url{\appurl}. Verificar el modo con
+\code{az containerapp env show -g \azrg -n netguard-env-std}. \\
+\midrule
+MLflow 2.19 falla al crear o migrar la base SQLite (\code{mlflow.db}) con errores de SQLAlchemy. &
+\code{pip} instaló SQLAlchemy 2.1, que MLflow 2.19 no soporta (su restricción de versiones no lo impide). &
+Fijar \code{sqlalchemy==2.0.36} en \code{requirements-train.txt}. Al actualizar MLflow, actualizar ambas
+versiones juntas y ejecutar \code{tests/test\_retrain\_pipeline.py}. \\
+\midrule
+Error \emph{RequestDisallowedByPolicy} al crear recursos. &
+Política de regiones de Azure for Students. &
+Usar \code{LOCATION=eastus2} (u otra región permitida, sección~\ref{sec:consideraciones}). \\
+\midrule
+CD falla en el primer paso con \emph{no production model in blob storage}. &
+No se ejecutó \code{pipelines.train -{}-upload} (o la cadena de conexión apunta a otra cuenta). &
+Ejecutar el paso 4 del despliegue inicial y verificar el secreto \code{AZURE\_STORAGE\_CONNECTION\_STRING}. \\
+\midrule
+La prueba de humo de producción agota los 30 intentos. &
+Arranque en frío (réplicas = 0), imagen que no inicia o puerto distinto de 8000. &
+Revisar \code{az containerapp logs show}; confirmar \code{targetPort} 8000; si la revisión nueva está
+rota, aplicar \emph{rollback} de la app. \\
+\midrule
+Primera petición a la URL tarda $\approx$ 20--30 s. &
+Escalado a cero de Container Apps. &
+Comportamiento esperado; para demostraciones fijar \code{-{}-min-replicas 1}. \\
+\midrule
+Scripts \code{.sh} (prevención) que fallan en Linux con \code{\$'\textbackslash r': command not found}. &
+Fin de línea CRLF introducido por Git en Windows. &
+\code{.gitattributes} fuerza LF (\code{* text=auto eol=lf}); renormalizar con \code{git add -{}-renormalize .}. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Pruebas de funcionamiento del mantenimiento e integración continua}
+% =====================================================================
+
+\subsection{Ciclos de entrenamiento continuo}
+Se ejecutaron ciclos sucesivos liberando lotes horarios del 18-02-2015 (6--9\% de ataques frente a 1.4\% en
+el período base). Resultados:
+
+\input{ciclos.tex}
+
+\begin{figure}[H]
+  \centering
+  \figura{0.62\linewidth}{figuras/drift_report.png}
+  \caption{Reporte de data drift de un ciclo: variables con mayor PSI (naranja = variable con drift).}
+\end{figure}
+
+Las pruebas muestran los dos resultados posibles de la compuerta: un challenger peor es
+\textbf{rechazado} (producción no cambia) y uno mejor es \textbf{promovido} y desplegado automáticamente.
+
+\subsection{Evidencias de los workflows}
+\input{evidencias.tex}
+
+% =====================================================================
+\section{Limitaciones y trabajo futuro}
+% =====================================================================
+\begin{itemize}
+  \item La evaluación usa etiquetas de un laboratorio; en una red real la retroalimentación vendría de
+        analistas SOC (etiquetado de alertas), que puede integrarse como un contenedor más en Blob Storage.
+  \item MLflow usa SQLite sincronizado con Blob Storage: suficiente para un equipo pequeño; con varios
+        pipelines concurrentes conviene un servidor MLflow con PostgreSQL o Azure Machine Learning.
+  \item El sensor se simula liberando lotes; en producción la ingesta se conectaría a Zeek/Argus o a
+        NetFlow/IPFIX exportado por los equipos de red.
+  \item Posibles mejoras: ensamble de detectores, explicabilidad por alerta (SHAP), alertas por correo o
+        Teams, autenticación en la API (Entra ID) y canary deployments con pesos de tráfico.
+\end{itemize}
+
+% =====================================================================
+\section{Video de la exposición}
+% =====================================================================
+La exposición grabada (funcionamiento de la aplicación en inglés, entrenamiento, despliegue, pipelines y
+pruebas) está disponible en:
+\begin{center}
+  \large\url{\videourl}
+\end{center}
+
+\section*{Referencias}
+\begin{itemize}
+  \item Moustafa, N., \& Slay, J. (2015). UNSW-NB15: a comprehensive data set for network intrusion
+        detection systems. \emph{Military Communications and Information Systems Conference (MilCIS)}.
+  \item Liu, F. T., Ting, K. M., \& Zhou, Z.-H. (2008). Isolation Forest. \emph{IEEE ICDM}.
+  \item Breunig, M. M., Kriegel, H.-P., Ng, R. T., \& Sander, J. (2000). LOF: identifying density-based local outliers. \emph{ACM SIGMOD}.
+  \item Ester, M., Kriegel, H.-P., Sander, J., \& Xu, X. (1996). A density-based algorithm for discovering clusters (DBSCAN). \emph{KDD}.
+  \item Documentación oficial: scikit-learn, MLflow, FastAPI, GitHub Actions, Azure Container Apps.
+\end{itemize}
+
+\end{document}

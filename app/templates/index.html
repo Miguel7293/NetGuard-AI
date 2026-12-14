@@ -4,80 +4,180 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NetGuard AI - Network Anomaly Detection</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23338ced' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.2 6 2.2V11c0 4-2.6 7.8-6 8.9-3.4-1.1-6-4.9-6-8.9V6.4l6-2.2Zm-1 4.3v5h2v-5h-2Zm0 6.5v2h2v-2h-2Z"/></svg>
-    <div><h1>NetGuard AI</h1><p>Unsupervised anomaly detection for computer networks</p></div>
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1 6.5h2v5h-2v-5Zm0 6.5h2v2h-2v-2Z"/></svg>
+    <span>NetGuard <b>AI</b></span>
   </div>
-  <div class="model-badge" id="model-badge">loading model...</div>
-</header>
+  <nav>
+    <a href="#dashboard" class="nav active" data-section="dashboard"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/></svg><span data-i18n="nav.dashboard">Dashboard</span></a>
+    <a href="#alerts" class="nav" data-section="alerts"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2Z"/></svg><span data-i18n="nav.alerts">Alerts</span></a>
+    <a href="#traffic" class="nav" data-section="traffic"><svg viewBox="0 0 24 24"><path d="M3 17.5 9 11.5l4 4L21 7.4 19.6 6 13 12.6l-4-4-7.5 7.5L3 17.5Z"/></svg><span data-i18n="nav.traffic">Traffic</span></a>
+    <a href="#devices" class="nav" data-section="devices"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4V6Zm-2 12h20v2H2v-2Zm4-10v6h12V8H6Z"/></svg><span data-i18n="nav.devices">Devices</span></a>
+    <a href="#model" class="nav" data-section="model"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm-8.2 9.1L2 12l10 5 10-5-1.8-.9L12 15l-8.2-3.9Zm0 5L2 17l10 5 10-5-1.8-.9L12 20l-8.2-3.9Z"/></svg><span data-i18n="nav.model">Model</span></a>
+    <a href="/docs" target="_blank" rel="noopener" class="nav"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6l-6 6 6 6 1.4-1.4Zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6-1.4-1.4Z"/></svg><span data-i18n="nav.api">API docs</span></a>
+  </nav>
+  <div class="side-status">
+    <div class="health"><span class="dot" id="side-dot"></span><span data-i18n="side.status">System status</span></div>
+    <p id="side-health" class="muted">-</p>
+  </div>
+  <p class="side-version">NetGuard AI v{{ version }}</p>
+</aside>
 
-<main>
-  <section class="toolbar">
-    <div>
-      <strong>Data source:</strong> <span id="source">-</span>
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn menu" id="menu-btn" aria-label="menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z"/></svg></button>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
+      <input type="search" id="search" data-i18n-ph="search.ph" placeholder="Search IP in alerts and devices...">
+      <span class="search-count" id="search-count"></span>
+    </label>
+    <div class="top-actions">
+      <span class="pill" id="top-health"><span class="dot" id="top-dot"></span><span id="top-health-txt">-</span></span>
+      <a class="btn ghost" href="/api/sample" download><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2Zm7-3 6-6-1.4-1.4-3.6 3.6V3h-2v10.2L7.4 9.6 6 11l6 6Z"/></svg><span data-i18n="act.sample">Sample file</span></a>
+      <a class="btn ghost" href="/docs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6l-6 6 6 6 1.4-1.4Zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6-1.4-1.4Z"/></svg>API</a>
+      <div class="lang" role="group" aria-label="language">
+        <button data-lang="es">ES</button><button data-lang="en">EN</button>
+      </div>
     </div>
-    <form id="upload-form">
-      <label class="file-btn">
-        <input type="file" id="file" accept=".csv,.parquet">
-        <span>Upload flow logs (CSV / Parquet)</span>
-      </label>
-      <button type="submit" id="analyze-btn">Analyze</button>
-      <a class="link" href="/api/sample" download>sample file</a>
-      <a class="link" href="/docs" target="_blank">API docs</a>
-    </form>
-  </section>
-  <p id="status" class="status" role="status"></p>
+  </header>
 
-  <section class="kpis">
-    <div class="kpi"><span class="label">Flows analyzed</span><span class="value" id="k-flows">-</span></div>
-    <div class="kpi"><span class="label">Alerts raised</span><span class="value" id="k-alerts">-</span><span class="sub" id="k-rate"></span></div>
-    <div class="kpi"><span class="label">Devices observed</span><span class="value" id="k-devices">-</span><span class="sub" id="k-groups"></span></div>
-    <div class="kpi"><span class="label">Outlier devices</span><span class="value" id="k-outliers">-</span><span class="sub">DBSCAN noise points</span></div>
-    <div class="kpi"><span class="label">Traffic volume</span><span class="value" id="k-bytes">-</span></div>
-    <div class="kpi" id="k-label-box" hidden><span class="label">Detection vs. ground truth</span><span class="value" id="k-recall">-</span><span class="sub" id="k-precision"></span></div>
-  </section>
+  <main>
+    <section id="dashboard" class="section">
+      <div class="page-head">
+        <div>
+          <h1 data-i18n="title">Network Anomaly Detection</h1>
+          <p class="muted"><span data-i18n="src">Data source</span>: <b id="source">-</b> <span id="period"></span></p>
+        </div>
+        <div class="head-actions">
+          <form id="upload-form">
+            <label class="btn ghost file-btn">
+              <input type="file" id="file" accept=".csv,.parquet">
+              <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2Zm0-10h4v6h6v-6h4l-7-7-7 7Z"/></svg>
+              <span id="file-label" data-i18n="act.choose">Upload CSV / Parquet</span>
+            </label>
+            <button type="submit" class="btn" id="analyze-btn" data-i18n="act.analyze">Analyze</button>
+          </form>
+          <button class="btn primary" id="export-btn"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z"/></svg><span data-i18n="act.export">Export report</span></button>
+        </div>
+      </div>
+      <div class="status-line" id="status" role="status" hidden>
+        <div class="progress"><div class="bar" id="progress-bar"></div></div>
+        <span id="status-txt"></span>
+      </div>
 
-  <section class="grid">
-    <article class="card wide">
-      <h2>Network activity over time</h2>
-      <p class="hint">Flows per 5-minute window, split into normal traffic and anomalies.</p>
-      <div class="chart"><canvas id="timeline"></canvas></div>
-    </article>
-    <article class="card">
-      <h2>Alerts by severity</h2>
-      <p class="hint">Risk score: 1 = decision threshold.</p>
-      <div class="chart small"><canvas id="severity"></canvas></div>
-    </article>
-    <article class="card">
-      <h2>Anomalies by service</h2>
-      <p class="hint">Share of each service's flows flagged as anomalous.</p>
-      <div class="chart small"><canvas id="services"></canvas></div>
-    </article>
-    <article class="card">
-      <h2>Device groups (DBSCAN)</h2>
-      <p class="hint" id="devices-hint">Hosts grouped by communication pattern (PCA projection).</p>
-      <div class="chart small"><canvas id="devices"></canvas></div>
-    </article>
-    <article class="card">
-      <h2>Devices</h2>
-      <div class="table-wrap short"><table id="devices-table"><thead><tr>
-        <th>Source IP</th><th>Group</th><th class="num">Flows</th><th class="num">Dest. IPs</th><th class="num">Dest. ports</th><th class="num">Anomaly rate</th>
-      </tr></thead><tbody></tbody></table></div>
-    </article>
-    <article class="card wide">
-      <h2>Top alerts</h2>
-      <div class="table-wrap"><table id="alerts-table"><thead><tr>
-        <th>Time</th><th>Severity</th><th class="num">Risk</th><th>Source</th><th>Destination</th><th>Proto</th><th>Service</th><th>State</th><th class="num">Bytes out</th><th class="num">Bytes in</th>
-      </tr></thead><tbody></tbody></table></div>
-    </article>
-  </section>
-</main>
-<footer>NetGuard AI v{{ version }} &middot; Isolation Forest / LOF / Autoencoder + DBSCAN &middot; MLOps on Azure</footer>
+      <div class="kpis">
+        <div class="card kpi">
+          <span class="k-label" data-i18n="k.flows">Flows analyzed</span>
+          <div class="k-row"><span class="k-value" id="k-flows">-</span></div>
+          <div class="k-foot"><canvas id="sp-flows"></canvas><span class="k-sub" data-i18n="k.flows.sub">flows / 5 min</span></div>
+        </div>
+        <div class="card kpi">
+          <span class="k-label" data-i18n="k.alerts">Alerts raised</span>
+          <div class="k-row"><span class="k-value" id="k-alerts">-</span><span class="delta warn" id="k-rate"></span></div>
+          <div class="k-foot"><canvas id="sp-alerts"></canvas><span class="k-sub" data-i18n="k.alerts.sub">of flows · alerts / 5 min</span></div>
+        </div>
+        <div class="card kpi">
+          <span class="k-label" data-i18n="k.critical">Critical alerts</span>
+          <div class="k-row"><span class="k-value" id="k-critical">-</span><span class="k-hint" id="k-sevtotal"></span></div>
+          <div class="sevbar" id="k-sevbar"></div>
+          <div class="sevlegend" id="k-sevlegend"></div>
+        </div>
+        <div class="card kpi">
+          <span class="k-label" data-i18n="k.outliers">Outlier devices</span>
+          <div class="k-row"><span class="k-value" id="k-outliers">-</span><span class="k-hint" id="k-outof"></span></div>
+          <div class="meter"><div id="k-outbar"></div></div>
+          <span class="k-sub" id="k-groups"></span>
+        </div>
+        <div class="card kpi">
+          <span class="k-label" data-i18n="k.bytes">Traffic volume</span>
+          <div class="k-row"><span class="k-value" id="k-bytes">-</span></div>
+          <div class="k-foot"><canvas id="sp-rate"></canvas><span class="k-sub" data-i18n="k.bytes.sub">alert rate / 5 min</span></div>
+          <span class="k-sub" id="k-hosts"></span>
+        </div>
+      </div>
+
+      <div class="card truth" id="truth" hidden>
+        <div class="truth-head">
+          <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>
+          <div><b data-i18n="truth.title">Labels found in this file</b><p class="muted" data-i18n="truth.note">Used only to evaluate the alerts; the model never sees them.</p></div>
+        </div>
+        <div class="truth-m"><span data-i18n="truth.recall">Recall (attacks detected)</span><b id="t-recall">-</b><div class="meter"><div id="t-recall-bar" class="ok"></div></div><span class="muted" id="t-recall-sub"></span></div>
+        <div class="truth-m"><span data-i18n="truth.precision">Precision (alerts that were attacks)</span><b id="t-prec">-</b><div class="meter"><div id="t-prec-bar" class="blue"></div></div><span class="muted" id="t-prec-sub"></span></div>
+      </div>
+
+      <div class="row r-2-1" id="traffic">
+        <article class="card">
+          <div class="card-head"><div><h2 data-i18n="traffic.title">Traffic overview</h2><p class="muted" data-i18n="traffic.hint">Flows per 5-minute window: normal vs anomalous</p></div></div>
+          <div class="chart tall"><canvas id="timeline"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div><h2 id="donut-title" data-i18n="donut.title.service">Alerts by service</h2><p class="muted" data-i18n="donut.hint">Share of alerts (top 10 values)</p></div>
+            <div class="seg" id="donut-seg"><button data-dim="service" class="on" data-i18n="dim.service">Service</button><button data-dim="protocol" data-i18n="dim.protocol">Protocol</button></div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut"><canvas id="donut"></canvas><div class="donut-center"><b id="donut-total">-</b><span data-i18n="donut.total">alerts</span></div></div>
+            <ul class="legend" id="donut-legend"></ul>
+          </div>
+        </article>
+      </div>
+
+      <div class="row r-2-1">
+        <article class="card" id="alerts">
+          <div class="card-head">
+            <div><h2 data-i18n="alerts.title">Recent alerts</h2><p class="muted" id="alerts-hint"></p></div>
+            <button class="btn ghost sm" id="viewall-btn" data-i18n="alerts.viewall">View all</button>
+          </div>
+          <div class="table-wrap" id="alerts-wrap"><table id="alerts-table"><thead><tr>
+            <th data-i18n="col.time">Time</th><th data-i18n="col.severity">Severity</th><th class="num" data-i18n="col.risk">Risk</th>
+            <th data-i18n="col.source">Source</th><th data-i18n="col.dest">Destination</th><th data-i18n="col.proto">Protocol / service</th><th data-i18n="col.status">Status</th>
+          </tr></thead><tbody></tbody></table></div>
+        </article>
+        <article class="card" id="model">
+          <div class="card-head"><div><h2 data-i18n="model.title">Model & system status</h2><p class="muted" id="model-sub"></p></div></div>
+          <dl class="kv" id="model-kv"></dl>
+          <div class="bars" id="model-bars"></div>
+          <h3 data-i18n="sys.title">Service counters</h3>
+          <div class="counters" id="counters"></div>
+          <div class="health-row"><span class="dot" id="m-dot"></span><span id="m-health">-</span></div>
+        </article>
+      </div>
+
+      <div class="row r-1">
+        <article class="card">
+          <div class="card-head"><div><h2 data-i18n="bd.title">Traffic breakdown</h2><p class="muted" data-i18n="bd.hint">Flows and share flagged as anomalous, by protocol and service</p></div></div>
+          <div class="split">
+            <div class="table-wrap short"><table id="proto-table"><thead><tr><th data-i18n="dim.protocol">Protocol</th><th class="num" data-i18n="col.flows">Flows</th><th class="num" data-i18n="col.anom">Anomalies</th><th data-i18n="col.rate">Anomaly rate</th></tr></thead><tbody></tbody></table></div>
+            <div class="table-wrap short"><table id="svc-table"><thead><tr><th data-i18n="dim.service">Service</th><th class="num" data-i18n="col.flows">Flows</th><th class="num" data-i18n="col.anom">Anomalies</th><th data-i18n="col.rate">Anomaly rate</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="devices" class="section">
+      <div class="row r-1-1">
+        <article class="card">
+          <div class="card-head"><div><h2 data-i18n="dev.title">Device groups (DBSCAN)</h2><p class="muted" id="dev-hint"></p></div></div>
+          <div class="chart tall"><canvas id="scatter"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><h2 data-i18n="devt.title">Devices</h2><p class="muted" data-i18n="devt.hint">Source hosts with at least 3 flows; outliers first</p></div></div>
+          <div class="table-wrap dev"><table id="devices-table"><thead><tr>
+            <th data-i18n="col.host">Source IP</th><th data-i18n="col.group">Group</th><th class="num" data-i18n="col.flows">Flows</th>
+            <th class="num" data-i18n="col.dips">Dest. IPs</th><th class="num" data-i18n="col.dports">Dest. ports</th><th data-i18n="col.rate">Anomaly rate</th>
+          </tr></thead><tbody></tbody></table></div>
+        </article>
+      </div>
+    </section>
+    <footer data-i18n="footer">Unsupervised detector (IDS): it raises alerts, it does not block traffic. Isolation Forest / LOF / Autoencoder + DBSCAN · MLOps on Azure</footer>
+  </main>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>
