@@ -72,6 +72,11 @@ jobs:
         run: |
           az extension add --name containerapp --upgrade --only-show-errors
           az containerapp ingress update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} --target-port 8000 -o none
+          # (re)register the ACR credentials so the app can pull the private image
+          az containerapp registry set -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
+            --server ${{ vars.ACR_NAME }}.azurecr.io \
+            --username $(az acr credential show -n ${{ vars.ACR_NAME }} --query username -o tsv) \
+            --password $(az acr credential show -n ${{ vars.ACR_NAME }} --query "passwords[0].value" -o tsv) -o none
           az containerapp update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
             --image $IMAGE:$TAG \
             --set-env-vars MODEL_VERSION=${{ steps.model.outputs.version }} GIT_SHA=$GITHUB_SHA -o none
