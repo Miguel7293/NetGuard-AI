@@ -22,7 +22,7 @@ SUFFIX=${SUFFIX:-$(openssl rand -hex 3)}
 STORAGE=netguardst${SUFFIX}
 ACR=netguardacr${SUFFIX}
 LAW=netguard-logs
-ENV_NAME=netguard-env
+ENV_NAME=netguard-env-std
 APP=netguard-ai
 SP_NAME=netguard-github-actions
 REPO=${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}
@@ -49,8 +49,10 @@ az monitor log-analytics workspace create -g "$RG" -n "$LAW" -l "$LOCATION" -o n
 LAW_ID=$(az monitor log-analytics workspace show -g "$RG" -n "$LAW" --query customerId -o tsv)
 LAW_KEY=$(az monitor log-analytics workspace get-shared-keys -g "$RG" -n "$LAW" --query primarySharedKey -o tsv)
 az containerapp env show -g "$RG" -n "$ENV_NAME" -o none 2>/dev/null || \
-  az containerapp env create -g "$RG" -n "$ENV_NAME" -l "$LOCATION" \
+  az containerapp env create -g "$RG" -n "$ENV_NAME" -l "$LOCATION" --environment-mode WorkloadProfiles \
     --logs-workspace-id "$LAW_ID" --logs-workspace-key "$LAW_KEY" -o none
+# NOTE: --environment-mode WorkloadProfiles is required with containerapp extension >= 1.3.0b:
+# the default "express" environments cannot pull images from a private registry (ACR).
 
 echo ">> container app $APP (placeholder image until the first CD run)"
 if ! az containerapp show -g "$RG" -n "$APP" -o none 2>/dev/null; then
