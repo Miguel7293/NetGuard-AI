@@ -73,7 +73,7 @@ jobs:
           az extension add --name containerapp --upgrade --only-show-errors
           az containerapp ingress update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} --target-port 8000 -o none
           az containerapp update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
-            --image $IMAGE:$TAG --revision-suffix r${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT} \
+            --image $IMAGE:$TAG \
             --set-env-vars MODEL_VERSION=${{ steps.model.outputs.version }} GIT_SHA=$GITHUB_SHA -o none
           FQDN=$(az containerapp show -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
             --query properties.configuration.ingress.fqdn -o tsv)
