@@ -139,7 +139,7 @@ export AZURE_STORAGE_CONNECTION_STRING='<pegar sin mostrar>'
 Qué mostrar: experimentos y runs (parámetros de la grilla, PR-AUC/ROC-AUC, tiempo de ajuste), el run de drift (`drift_share`, `n_drifted`, `drift_report.json`) y **Models → netguard-anomaly-detector** con sus versiones y cuál es la de producción.
 Al terminar, si hace falta, restaurar la base local: `mv mlruns/mlflow.local.bak.db mlruns/mlflow.db`.
 
-## G. Demo 5: Azure Portal (María Vanesa)
+## G. Demo 5: Azure Portal (Miguel Ángel)
 
 Grupo de recursos **`netguard-rg`** (eastus2):
 1. **Container App `netguard-ai`** (entorno `netguard-env-std`): Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.

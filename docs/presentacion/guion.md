@@ -13,38 +13,36 @@
   - dataset: el informe (`docs/informe/informe.tex`).
 - **Orden pedido:** (a) enfoque → (b) datos y metodología → (c) modelos, entrenamiento y análisis → aplicación → (d) MLOps y DevOps → pruebas → cierre.
 
-| Bloque | Diapositivas | Tiempo | Quién | Rúbrica (exposición, 12 pts) |
+| Turno | Quién | Diapositivas | Tiempo | Rúbrica (exposición, 12 pts) |
 |---|---|---|---|---|
-| Enfoque, problemas y metodología | 1 – 4 | 0:00 – 3:50 | María Vanesa Yucra Mendoza | contexto (respalda todo) |
-| Dataset, preparación, modelos, entrenamiento, resultados y análisis | 5 – 11 | 3:50 – 11:00 | Cristian Junior Cunurana Calderón | **Entrenamiento del modelo (3 pts)** |
-| Experimento de tamaño de datos y DBSCAN | 12 – 13 | 11:00 – 12:40 | Miguel Ángel Llusca Surco | Entrenamiento (cierre del análisis) |
-| Aplicación + demo en vivo **(English)** | 14 | 12:40 – 17:00 | Miguel Ángel Llusca Surco | **Funcionamiento de la app en inglés (3 pts)** |
-| Arquitectura y despliegue en Azure (+ Portal) | 15 | 17:00 – 18:30 | María Vanesa Yucra Mendoza | **Despliegue de la aplicación (2 pts)** |
-| DevOps (CI/CD) y MLOps (CT) | 16 – 17 | 18:30 – 20:30 | Cyntia Mariela Huanca Chahuara | **Pipelines de mantenimiento e IC (2 pts)** |
-| Pruebas en la nube + demo de GitHub Actions y MLflow | 18 | 20:30 – 23:00 | Cyntia Mariela Huanca Chahuara | **Pruebas de mantenimiento e IC (2 pts)** |
-| Conclusiones, cita y cierre; modera las preguntas | 19 – 21 | 23:00 – 24:10 | María Vanesa Yucra Mendoza | — |
+| 1 | María Vanesa Yucra Mendoza | 1 – 7: portada, enfoque, problemas, metodología CRISP-ML(Q), dataset, partición temporal, preparación y normalización | 0:00 – 7:10 (≈ 7 min) | **Entrenamiento del modelo (3 pts)**: dataset y características |
+| 2 | Cristian Junior Cunurana Calderón | 8 – 13: por qué estos modelos, entrenamiento e hiperparámetros, resultados, análisis, experimento de tamaño de datos, DBSCAN | 7:10 – 12:40 (≈ 5,5 min) | **Entrenamiento del modelo (3 pts)**: hiperparámetros y evaluación |
+| 3 | Miguel Ángel Llusca Surco | 14 + demo en vivo **(English)** · 15: arquitectura y despliegue en Azure (+ Portal) | 12:40 – 18:30 (≈ 6 min) | **Funcionamiento de la app en inglés (3 pts)** + **Despliegue (2 pts)** |
+| 4 | Cyntia Mariela Huanca Chahuara | 16 – 21: CI/CD, entrenamiento continuo, pruebas en la nube + demo de GitHub Actions y MLflow, conclusiones y cierre; modera las preguntas | 18:30 – 24:10 (≈ 5,5 min) | **Pipelines (2 pts)** + **Pruebas de mantenimiento e IC (2 pts)** |
+
+Cada integrante habla **una sola vez**, en un bloque continuo: solo hay **3 cambios de expositor** en toda la exposición.
 
 ### Reparto por integrante (exposición + informe)
 
-Cada integrante domina su parte de la exposición **y** la sección del informe que le corresponde (el informe vale 8 pts; el video se graba aparte y no se reparte aquí), para poder responder preguntas del docente sobre ella. Toda la exposición corre desde la laptop de Miguel (cuentas de Azure, GitHub y MLflow); quien habla pide el cambio de pantalla.
+Cada integrante domina su parte de la exposición **y** una sección del informe (el video se graba aparte y no se reparte aquí), para poder responder preguntas del docente sobre ella. Toda la exposición corre desde la laptop de Miguel (cuentas de Azure, GitHub y MLflow).
 
-**Miguel Ángel Llusca Surco** · ≈ 6 min · Funcionamiento de la aplicación en inglés (3 pts)
-- Explica: el experimento **"¿más datos, mejor modelo?"** (por qué 60 000 filas) y los **grupos de dispositivos con DBSCAN** (enlace natural hacia la app); luego, **todo en inglés**, la aplicación y la **demo en vivo**: dashboard, subir el archivo de ejemplo, KPIs, alertas y severidades, dispositivos atípicos, exportar CSV, cambio ES/EN, Swagger (`/docs`) y los `curl` a la API.
-- Informe: sección de **herramientas, plataformas y aplicaciones** (1 pt): Python, scikit-learn, FastAPI, Docker, MLflow, GitHub Actions y los servicios de Azure.
-- Debe saber responder (en inglés): qué es el risk score, qué significan las severidades, que es un **detector (IDS) y no bloquea**, qué modelo sirve producción (v2) y cómo se integraría con un SIEM vía API. Apoya en preguntas técnicas de Azure y del repositorio.
+**María Vanesa Yucra Mendoza** · turno 1 · ≈ 7 min
+- Explica: presenta al equipo; el problema y por qué **no supervisado**; la metodología **CRISP-ML(Q)** y el nivel 2 de madurez MLOps; el dataset **UNSW-NB15** y la partición temporal (sin fuga de etiquetas); la **preparación y normalización** (validación, ingeniería de características, exclusión de variables con fuga, `log1p`, z-score, one-hot dentro del pipeline; 37 numéricas + 4 categóricas).
+- Informe: sección de **herramientas, plataformas y aplicaciones** (1 pt).
+- Debe saber responder: por qué no supervisado si el dataset tiene etiquetas, por qué se excluyen `sttl`/`dttl`, por qué `log1p` y z-score, qué es CRISP-ML(Q).
 
-**Cristian Junior Cunurana Calderón** · ≈ 7 min · Entrenamiento del modelo (3 pts)
-- Explica: dataset **UNSW-NB15** y partición temporal (sin fuga de etiquetas); **preparación y normalización** (validación, ingeniería de características, exclusión de variables con fuga, `log1p`, z-score, one-hot dentro del pipeline); por qué **Isolation Forest, LOF, Autoencoder y DBSCAN**; **grid search** de 14 configuraciones, **hiperparámetros óptimos** (200 / 256 / 0,6), umbral calibrado por F1; **métricas** (ROC-AUC 0,984, PR-AUC 0,360, recall 69,6 %) y el análisis (curvas PR, recall por familia, por qué falla LOF).
+**Cristian Junior Cunurana Calderón** · turno 2 · ≈ 5,5 min
+- Explica: por qué **Isolation Forest, LOF, Autoencoder y DBSCAN**; **grid search** de 14 configuraciones, **hiperparámetros óptimos** (200 / 256 / 0,6), umbral calibrado por F1 y risk score; **métricas** (ROC-AUC 0,984, PR-AUC 0,360, recall 69,6 %); análisis (curvas PR, recall por familia, por qué falla LOF); experimento **"¿más datos, mejor modelo?"** (por qué 60 000 filas); **dispositivos con DBSCAN**.
 - Informe: sección de **organización del código fuente** (1 pt): `src/netguard`, `pipelines/`, `app/`, `tests/`, `params.yaml`.
-- Debe saber responder: por qué PR-AUC y no accuracy, por qué se excluyen `sttl`/`dttl`, qué significa risk = 1, por qué no se usan las etiquetas para entrenar.
+- Debe saber responder: por qué PR-AUC y no accuracy, qué significa risk = 1, por qué LOF rinde poco, por qué no se entrena con todo el dataset.
 
-**María Vanesa Yucra Mendoza** · ≈ 6 min · Despliegue de la aplicación (2 pts)
-- Explica: abre la exposición (presenta al equipo, el problema y por qué **no supervisado**, la metodología **CRISP-ML(Q)** y el nivel 2 de madurez MLOps); después de la demo, la **arquitectura en Azure** (Blob Storage, ACR, Container Apps, Log Analytics) y el **despliegue inicial** con `infra/azure_setup.sh`, mostrando el **Azure Portal**; cierra con conclusiones y limitaciones y modera las preguntas.
+**Miguel Ángel Llusca Surco** · turno 3 · ≈ 6 min
+- Explica, **en inglés**: la aplicación y la **demo en vivo** (dashboard, archivo de ejemplo, KPIs, alertas y severidades, dispositivos atípicos, exportar CSV, cambio ES/EN, Swagger `/docs` y los `curl` a la API). Luego, **de vuelta al español**: la **arquitectura en Azure** (Blob Storage, ACR, Container Apps, Log Analytics), el **despliegue inicial** con `infra/azure_setup.sh` y el **Azure Portal**.
 - Informe: sección de **consideraciones de despliegue inicial** (1 pt), incluidos los problemas reales de despliegue y su solución.
-- Debe saber responder: por qué Azure Container Apps, qué hace el Service Principal, dónde están los secretos, por qué hay arranque en frío, cuánto cuesta y cómo se elimina todo.
+- Debe saber responder: (en inglés) qué es el risk score, qué significan las severidades, que es un **IDS y no bloquea**, cómo se integra con un SIEM; (en español) por qué Container Apps, qué hace el Service Principal, dónde están los secretos, cuánto cuesta.
 
-**Cyntia Mariela Huanca Chahuara** · ≈ 5 min · Pipelines (2 pts) + Pruebas de mantenimiento e IC (2 pts)
-- Explica: **CI** (`ci.yml`: ruff, 23 pruebas, compuerta de calidad, smoke test Docker), **CD** (`cd.yml`: imagen con el modelo de producción → ACR → nueva revisión → smoke test en producción), **entrenamiento continuo** (`retrain.yml`: ingesta + ETL, drift de datos PSI/KS y drift de predicción, reentrenamiento con ventana autolimpiada, champion vs challenger, registro en MLflow, redespliegue); y las **pruebas reales en la nube**: ciclo 1 promovió v1 → v2, ciclo 2 mantuvo v2 sin drift, ciclo 3 sin datos; demo en GitHub Actions y MLflow.
+**Cyntia Mariela Huanca Chahuara** · turno 4 · ≈ 5,5 min
+- Explica: **CI** (`ci.yml`: ruff, 23 pruebas, compuerta de calidad, smoke test Docker), **CD** (`cd.yml`: imagen con el modelo de producción → ACR → nueva revisión → smoke test en producción), **entrenamiento continuo** (`retrain.yml`: drift de datos PSI/KS y de predicción, ventana autolimpiada, champion vs challenger, MLflow, redespliegue); las **pruebas reales en la nube** (ciclo 1 promovió v1 → v2, ciclo 2 mantuvo v2 sin drift, ciclo 3 sin datos) con la demo de GitHub Actions y MLflow; y el **cierre**: conclusiones, limitaciones y preguntas.
 - Informe: sección de **flujos de mantenimiento e integración continua** (2 pts) y el capítulo de pruebas/evidencias.
 - Debe saber responder: qué pasa si el modelo nuevo es peor (no se promueve; rechazos demostrados en local y en `tests/test_retrain_pipeline.py`), cada cuánto corre el CT, cómo se lanza a mano, qué dispara el reentrenamiento.
 
@@ -83,11 +81,11 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 > - el despliegue con Docker en Azure;
 > - el monitoreo con drift y `retrain.yml`.
 >
-> La automatización que construimos, CI/CD más entrenamiento continuo, corresponde al **nivel 2 de madurez MLOps** descrito por Google. Le paso la palabra a Cristian.
+> La automatización que construimos, CI/CD más entrenamiento continuo, corresponde al **nivel 2 de madurez MLOps** descrito por Google. Empecemos por los datos.
 
 ---
 
-## (b) Datos: preparación, normalización y metodología · Cristian Junior Cunurana Calderón
+## (b) Datos: preparación, normalización y metodología · María Vanesa Yucra Mendoza
 
 ### 3:50 – 4:40 · Diapositiva 5: dataset UNSW-NB15
 > Usamos **UNSW-NB15**, de UNSW Canberra (2015): **2,06 millones de flujos** reales con 49 atributos extraídos con Argus y Bro/Zeek.
@@ -112,7 +110,7 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 > 6. **One-hot** con categorías fijas.
 >
 > ¿En qué metodología se basa? No es una metodología propia: es la **fase de preparación de CRISP-ML(Q)**, con técnicas estándar justificadas por la distribución de los datos.
-> Un detalle importante: el `ColumnTransformer` va **dentro del modelo** y se ajusta solo con train. Así no hay fuga ni diferencia entre entrenamiento y servicio (*training-serving skew*). En total usamos **37 variables numéricas y 4 categóricas**.
+> Un detalle importante: el `ColumnTransformer` va **dentro del modelo** y se ajusta solo con train. Así no hay fuga ni diferencia entre entrenamiento y servicio (*training-serving skew*). En total usamos **37 variables numéricas y 4 categóricas**. Le paso la palabra a Cristian, que explica los modelos.
 
 ---
 
@@ -146,9 +144,9 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 ### 10:10 – 11:00 · Diapositiva 11: análisis del modelo
 > A la izquierda, las curvas precision-recall: Isolation Forest domina casi todo el rango. A la derecha, el recall por familia: *generic* se detecta al 95 %, y lo más difícil es *backdoor*, al 50 %, porque se parece a tráfico legítimo.
 > **¿Por qué falla LOF?** Muchos ataques de UNSW-NB15 son flujos masivos y repetitivos que forman **regiones densas**; para un método basado en densidad local, no son raros.
-> El **autoencoder** ordena bien (ROC-AUC 0,930), pero con su umbral detecta menos (recall 22,5 %), porque aprende a reconstruir parte de esos ataques repetitivos. Miguel continúa con el análisis.
+> El **autoencoder** ordena bien (ROC-AUC 0,930), pero con su umbral detecta menos (recall 22,5 %), porque aprende a reconstruir parte de esos ataques repetitivos.
 
-### 11:00 – 11:50 · Diapositiva 12: ¿más datos, mejor modelo? · Miguel Ángel Llusca Surco
+### 11:00 – 11:50 · Diapositiva 12: ¿más datos, mejor modelo? · Cristian Junior Cunurana Calderón
 > Medimos si más datos mejoran el modelo:
 > - **Isolation Forest:** pasar de 60 mil a 839 mil flujos deja el PR-AUC casi igual (0,331 frente a 0,344), pero el ajuste es **23,6 veces más lento**.
 > - **LOF:** empeora con más datos (0,041 → 0,018).
@@ -156,10 +154,10 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 >
 > Por eso limitamos el entrenamiento a **60 000 filas**: la misma calidad y un reentrenamiento barato en GitHub Actions.
 
-### 11:50 – 12:40 · Diapositiva 13: dispositivos con DBSCAN · Miguel Ángel Llusca Surco
+### 11:50 – 12:40 · Diapositiva 13: dispositivos con DBSCAN · Cristian Junior Cunurana Calderón
 > Segundo objetivo: entender los **dispositivos**. Cada IP se resume con un perfil de 19 rasgos.
 > DBSCAN encuentra **4 grupos**, con silhouette **0,882** y un ARI de **0,81** frente a los roles reales de subred.
-> Lo más interesante: **los 4 hosts atacantes quedan aislados como dispositivos atípicos** sin haber visto ninguna etiqueta. Ahora les muestro la aplicación, en inglés.
+> Lo más interesante: **los 4 hosts atacantes quedan aislados como dispositivos atípicos** sin haber visto ninguna etiqueta. Miguel les muestra ahora la aplicación, en inglés.
 
 ---
 
@@ -190,9 +188,9 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 
 ## (d) MLOps y DevOps
 
-### 17:00 – 18:30 · Diapositiva 15: arquitectura y despliegue en Azure · María Vanesa Yucra Mendoza
+### 17:00 – 18:30 · Diapositiva 15: arquitectura y despliegue en Azure · Miguel Ángel Llusca Surco
 **En pantalla:** diagrama (≈ 50 s) y después **Azure Portal** (≈ 40 s, checklist sección G).
-> *(Miguel: "Now María Vanesa will explain how it is deployed.")* Volvemos al español. El recorrido es este:
+> *(Miguel sigue, de vuelta al español.)* Ahora, cómo está desplegada. El recorrido es este:
 > - Los logs del sensor llegan a **Blob Storage**.
 > - **GitHub Actions** ejecuta el entrenamiento continuo: ETL, drift y reentrenamiento.
 > - **MLflow** registra experimentos y versiones, y el modelo de producción queda en Blob.
@@ -237,7 +235,7 @@ Demo en vivo:
 
 ---
 
-## Cierre · María Vanesa Yucra Mendoza
+## Cierre · Cyntia Mariela Huanca Chahuara
 
 ### 23:00 – 23:45 · Diapositiva 19: conclusiones
 > En resumen, construimos un **sistema de detección de intrusiones no supervisado** que está en producción y se mantiene solo: Isolation Forest con ROC-AUC 0,984 y PR-AUC 0,360, y un entrenamiento continuo que ya promovió y desplegó la versión 2 sin intervención.
