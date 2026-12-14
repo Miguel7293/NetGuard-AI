@@ -26,11 +26,11 @@
 
 ### Reparto por integrante (exposición + informe)
 
-Cada integrante domina su parte de la exposición **y** la sección del informe que le corresponde (el informe vale 8 pts, 3 de ellos por el video), para poder responder preguntas del docente sobre ella. Toda la exposición corre desde la laptop de Miguel (cuentas de Azure, GitHub y MLflow); quien habla pide el cambio de pantalla.
+Cada integrante domina su parte de la exposición **y** la sección del informe que le corresponde (el informe vale 8 pts; el video se graba aparte y no se reparte aquí), para poder responder preguntas del docente sobre ella. Toda la exposición corre desde la laptop de Miguel (cuentas de Azure, GitHub y MLflow); quien habla pide el cambio de pantalla.
 
 **Miguel Ángel Llusca Surco** · ≈ 6 min · Funcionamiento de la aplicación en inglés (3 pts)
 - Explica: el experimento **"¿más datos, mejor modelo?"** (por qué 60 000 filas) y los **grupos de dispositivos con DBSCAN** (enlace natural hacia la app); luego, **todo en inglés**, la aplicación y la **demo en vivo**: dashboard, subir el archivo de ejemplo, KPIs, alertas y severidades, dispositivos atípicos, exportar CSV, cambio ES/EN, Swagger (`/docs`) y los `curl` a la API.
-- Informe: responsable del **video grabado** (3 pts): grabación, edición, subida a YouTube y la URL en `docs/informe/datos.tex`.
+- Informe: sección de **herramientas, plataformas y aplicaciones** (1 pt): Python, scikit-learn, FastAPI, Docker, MLflow, GitHub Actions y los servicios de Azure.
 - Debe saber responder (en inglés): qué es el risk score, qué significan las severidades, que es un **detector (IDS) y no bloquea**, qué modelo sirve producción (v2) y cómo se integraría con un SIEM vía API. Apoya en preguntas técnicas de Azure y del repositorio.
 
 **Cristian Junior Cunurana Calderón** · ≈ 7 min · Entrenamiento del modelo (3 pts)
@@ -40,7 +40,7 @@ Cada integrante domina su parte de la exposición **y** la sección del informe 
 
 **María Vanesa Yucra Mendoza** · ≈ 6 min · Despliegue de la aplicación (2 pts)
 - Explica: abre la exposición (presenta al equipo, el problema y por qué **no supervisado**, la metodología **CRISP-ML(Q)** y el nivel 2 de madurez MLOps); después de la demo, la **arquitectura en Azure** (Blob Storage, ACR, Container Apps, Log Analytics) y el **despliegue inicial** con `infra/azure_setup.sh`, mostrando el **Azure Portal**; cierra con conclusiones y limitaciones y modera las preguntas.
-- Informe: secciones de **herramientas y plataformas** (1 pt) y **consideraciones de despliegue inicial** (1 pt), incluidos los problemas reales de despliegue y su solución.
+- Informe: sección de **consideraciones de despliegue inicial** (1 pt), incluidos los problemas reales de despliegue y su solución.
 - Debe saber responder: por qué Azure Container Apps, qué hace el Service Principal, dónde están los secretos, por qué hay arranque en frío, cuánto cuesta y cómo se elimina todo.
 
 **Cyntia Mariela Huanca Chahuara** · ≈ 5 min · Pipelines (2 pts) + Pruebas de mantenimiento e IC (2 pts)
