@@ -1,0 +1,17 @@
+.venv
+.git
+.github
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data/raw
+data/processed
+data/batches
+data/work
+storage_local
+mlruns
+reports
+docs
+tests
+models/candidate
+*.md

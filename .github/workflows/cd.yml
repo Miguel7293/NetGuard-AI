@@ -1,0 +1,92 @@
+# Continuous Delivery: after CI passes on main, build the serving image with the
+# current production model (from Azure Blob Storage), push it to Azure Container
+# Registry and roll out a new revision of the Azure Container App.
+# Also called by the Continuous Training workflow when a new model is promoted.
+name: CD - Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AZURE_CREDENTIALS:
+        required: true
+      AZURE_STORAGE_CONNECTION_STRING:
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Build, push & deploy
+    needs: ci
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+      IMAGE: ${{ vars.ACR_NAME }}.azurecr.io/netguard-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Pull production model from Azure Blob Storage
+        id: model
+        run: |
+          pip install -r requirements-train.txt && pip install -e .
+          python - <<'PY'
+          import json, os
+          from netguard.config import PRODUCTION_DIR
+          from netguard.storage import MODELS_CONTAINER, Storage
+          n = Storage().download_prefix(MODELS_CONTAINER, "production", PRODUCTION_DIR)
+          assert n > 0, "no production model in blob storage - run the training pipeline first"
+          meta = json.loads((PRODUCTION_DIR / "metadata.json").read_text())
+          print("model version", meta["model_version"], meta["model_type"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"version={meta['model_version']}\n")
+          PY
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Build & push image to Azure Container Registry
+        run: |
+          az acr login --name ${{ vars.ACR_NAME }}
+          TAG=${GITHUB_SHA::7}-m${{ steps.model.outputs.version }}
+          docker build -t $IMAGE:$TAG -t $IMAGE:latest \
+            --build-arg GIT_SHA=$GITHUB_SHA --build-arg MODEL_VERSION=${{ steps.model.outputs.version }} .
+          docker push $IMAGE:$TAG && docker push $IMAGE:latest
+          echo "TAG=$TAG" >> $GITHUB_ENV
+      - name: Deploy new revision to Azure Container Apps
+        id: deploy
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp ingress update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} --target-port 8000 -o none
+          az containerapp update -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
+            --image $IMAGE:$TAG --revision-suffix r${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT} \
+            --set-env-vars MODEL_VERSION=${{ steps.model.outputs.version }} GIT_SHA=$GITHUB_SHA -o none
+          FQDN=$(az containerapp show -g ${{ vars.RESOURCE_GROUP }} -n ${{ vars.CONTAINER_APP }} \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          echo "url=https://$FQDN" >> $GITHUB_OUTPUT
+      - name: Smoke test production
+        run: |
+          URL=${{ steps.deploy.outputs.url }}
+          for i in $(seq 1 30); do
+            V=$(curl -sf $URL/api/health | python -c "import sys,json; print(json.load(sys.stdin)['model_version'])" || true)
+            [ "$V" = "${{ steps.model.outputs.version }}" ] && break; sleep 10
+          done
+          echo "serving model version: $V"
+          [ "$V" = "${{ steps.model.outputs.version }}" ]
+          curl -sf -X POST $URL/api/predict -H 'content-type: application/json' \
+            -d '[{"protocol":"udp","service":"dns","state":"CON","sbytes":132,"dbytes":164,"spkts":2,"dpkts":2}]'
+          echo "### Deployed model v${{ steps.model.outputs.version }} -> $URL" >> $GITHUB_STEP_SUMMARY

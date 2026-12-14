@@ -1,0 +1,6 @@
+# Training / MLOps pipelines (GitHub Actions runners and developer machines)
+-r requirements.txt
+mlflow==2.19.0
+sqlalchemy==2.0.36
+azure-storage-blob==12.24.0
+matplotlib==3.9.3

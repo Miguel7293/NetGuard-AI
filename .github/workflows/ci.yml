@@ -1,0 +1,72 @@
+# Continuous Integration: code quality, unit + integration tests, model quality
+# gate and Docker image smoke test. Runs on every pull request and on pushes to
+# feature branches; the CD workflow reuses it before every deployment.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint & tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e .
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Unit & integration tests (incl. model quality gate and retraining pipeline)
+        run: pytest -v --junitxml=reports/junit.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: reports/junit.xml
+
+  docker:
+    name: Docker build & smoke test
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Train smoke model from committed sample
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+          python scripts/train_smoke_model.py
+      - name: Build image
+        run: docker build -t netguard-ai:ci --build-arg GIT_SHA=${{ github.sha }} .
+      - name: Run container and probe the API
+        run: |
+          docker run -d --name ng -p 8000:8000 netguard-ai:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 2; done
+          curl -sf localhost:8000/api/health | grep '"status":"ok"'
+          curl -sf -X POST localhost:8000/api/predict -H 'content-type: application/json' \
+            -d '[{"protocol":"udp","service":"dns","state":"CON","sbytes":132,"dbytes":164,"spkts":2,"dpkts":2}]'
+          curl -sf -F "file=@data/sample/demo_traffic.csv" localhost:8000/api/analyze > /dev/null
+          curl -sf localhost:8000/ | grep -q "NetGuard AI"
+      - name: Container logs
+        if: always()
+        run: docker logs ng || true

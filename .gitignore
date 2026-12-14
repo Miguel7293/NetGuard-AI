@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+mlruns/
+data/raw/
+*.aux
+*.log
+*.out
+*.toc
+data/processed/
+data/batches/
+storage_local/
+models/
+reports/
+*.fdb_latexmk
+*.synctex.gz
+PROYECTO DE LA SEGUNDA UNIDAD.md
+data/work/
+*.egg-info/

@@ -1,0 +1,58 @@
+# NetGuard AI - central configuration for data, training, drift and promotion.
+# Every pipeline (local, CI, scheduled retraining) reads this file, so changing a
+# value here is the only thing needed to alter the behaviour of the MLOps flow.
+
+seed: 42
+
+data:
+  raw_file: data/raw/UNSW_Flow.parquet
+  processed_dir: data/processed
+  batches_dir: data/batches
+  sample_file: data/sample/sample_flows.parquet
+  # Baseline period (reference distribution used for training and drift).
+  reference_day: "2015-01-22"
+  reference_rows: 120000       # rows sampled from the baseline period
+  # Later period split into hourly batches that simulate new production logs.
+  incoming_day: "2015-02-18"
+  batch_rows: 15000            # rows per simulated hourly batch
+  split: {train: 0.6, valid: 0.2, test: 0.2}
+
+training:
+  max_train_rows: 60000        # cap to keep GitHub runners / Azure costs low
+  lof_max_rows: 15000          # LOF (novelty) keeps its training set in memory
+  window_batches: 3            # recent batches merged into the retraining window
+  candidates:
+    isolation_forest:
+      n_estimators: [100, 200]
+      max_samples: [256, 1024]
+      max_features: [0.6, 1.0]
+    lof:
+      n_neighbors: [20, 50]
+      leaf_size: [30]
+    autoencoder:
+      hidden_layer_sizes: [[32, 8, 32], [64, 16, 64]]
+      alpha: [0.0001, 0.001]
+      max_iter: [60]
+  selection_metric: pr_auc     # metric used to pick the champion configuration
+
+devices:
+  eps: [0.8, 1.2, 1.6, 2.0, 2.5]
+  min_samples: [2, 3]
+
+drift:
+  psi_threshold: 0.25          # PSI > 0.25 = significant shift for a feature
+  ks_pvalue: 0.01
+  max_drift_share: 0.30        # retrain when > 30% of monitored features drift
+  # Prediction drift: alert rate on new data vs the rate measured at training time.
+  max_alert_rate_ratio: 2.0    # retrain when alert rate > 2x the expected rate
+
+promotion:
+  metric: pr_auc
+  min_improvement: 0.0         # challenger must be >= champion + this value
+  min_metric: 0.30             # never promote a model below this PR-AUC
+
+alerts:
+  severity:                    # minimum risk per level (risk 1.0 = decision threshold)
+    medium: 1.0
+    high: 1.5
+    critical: 2.0
