@@ -42,7 +42,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 
 ---
 
-## C. Demo 1: la aplicación (María Vanesa, en inglés)
+## C. Demo 1: la aplicación (Miguel Ángel, en inglés)
 
 1. **Dashboard** (pestaña 1, tema oscuro). Poner el selector de idioma arriba a la derecha en **EN**. Mostrar el indicador *Online*, el tráfico demo que carga por defecto y el panel *Model & system status*, que debe decir **Model version v2**.
    Referencias visuales: `docs/informe/figuras/dashboard.png` (producción, v2) y `docs/capturas/dashboard_en.png` (inglés, v1).
@@ -139,7 +139,7 @@ export AZURE_STORAGE_CONNECTION_STRING='<pegar sin mostrar>'
 Qué mostrar: experimentos y runs (parámetros de la grilla, PR-AUC/ROC-AUC, tiempo de ajuste), el run de drift (`drift_share`, `n_drifted`, `drift_report.json`) y **Models → netguard-anomaly-detector** con sus versiones y cuál es la de producción.
 Al terminar, si hace falta, restaurar la base local: `mv mlruns/mlflow.local.bak.db mlruns/mlflow.db`.
 
-## G. Demo 5: Azure Portal (Miguel Ángel)
+## G. Demo 5: Azure Portal (María Vanesa)
 
 Grupo de recursos **`netguard-rg`** (eastus2):
 1. **Container App `netguard-ai`** (entorno `netguard-env-std`): Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.
