@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NetGuard AI logo">
+  <defs>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d9bff"/>
+      <stop offset="1" stop-color="#1f5fbf"/>
+    </linearGradient>
+  </defs>
+  <!-- shield -->
+  <path d="M64 6 16 24v34c0 31 20.5 55.5 48 64 27.5-8.5 48-33 48-64V24L64 6Z" fill="url(#sh)"/>
+  <path d="M64 15 24 30v28c0 26 17 47 40 55 23-8 40-29 40-55V30L64 15Z" fill="#0c1426"/>
+  <!-- network edges -->
+  <g stroke="#3d9bff" stroke-width="3.2" stroke-linecap="round" opacity="0.9">
+    <line x1="44" y1="44" x2="64" y2="62"/>
+    <line x1="84" y1="44" x2="64" y2="62"/>
+    <line x1="44" y1="44" x2="84" y2="44"/>
+    <line x1="64" y1="62" x2="46" y2="82"/>
+    <line x1="46" y1="82" x2="44" y2="44"/>
+  </g>
+  <line x1="64" y1="62" x2="84" y2="84" stroke="#e76624" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="4 4"/>
+  <!-- nodes -->
+  <g fill="#efefef">
+    <circle cx="44" cy="44" r="6"/>
+    <circle cx="84" cy="44" r="6"/>
+    <circle cx="64" cy="62" r="7.5"/>
+    <circle cx="46" cy="82" r="6"/>
+  </g>
+  <!-- anomalous node -->
+  <circle cx="84" cy="84" r="11" fill="none" stroke="#e76624" stroke-width="2.5" opacity="0.55"/>
+  <circle cx="84" cy="84" r="6.5" fill="#e76624"/>
+</svg>
