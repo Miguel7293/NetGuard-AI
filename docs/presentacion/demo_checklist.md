@@ -141,13 +141,22 @@ Al terminar, si hace falta, restaurar la base local: `mv mlruns/mlflow.local.bak
 
 ## G. Demo 5: Azure Portal (Miguel Ángel)
 
-Grupo de recursos **`netguard-rg`** (eastus2):
-1. **Container App `netguard-ai`** (entorno `netguard-env-std`): Overview (URL, estado) → *Revisions and replicas* (una revisión por despliegue, con el tag `<sha>-m<versión>`) → *Scale* (mín. 0, máx. 2 réplicas) → *Log stream* o *Logs*.
-2. **Container Registry `netguardacr6080fb`** → Repositories → `netguard-ai`: lista de tags.
-3. **Storage account `netguardst…`** → Containers: `netguard-data` (`incoming/`, `reference/`, `state/manifest.json`) y `netguard-models` (`production/`, `mlflow/`).
-4. **Log Analytics `netguard-logs`** (opcional).
+Recorrido en el **mismo orden que el diagrama de la diapositiva 15** (los nombres del menú son los del Portal en español). Entrar por *Inicio → Grupos de recursos → `netguard-rg`*.
 
-No abrir *Access keys*, *Secrets* ni *Environment variables*.
+0. **`netguard-rg` → Información general:** los 5 recursos creados por `infra/azure_setup.sh`. Opcional: menú izquierdo **Visualizador de recursos** (grafo de cómo se relacionan).
+1. **Blob Storage · `netguardst6080fb`** → menú izquierdo **Almacenamiento de datos → Contenedores**.
+   - `netguard-data` → carpetas `incoming/` (lotes que ya "llegaron"), `staging/` (lotes que aún no llegan; la simulación los mueve a `incoming/`), `reference/` (particiones de entrenamiento).
+   - `netguard-models` → `production/` (`detector.joblib` = modelo servido, `metadata.json`), `versions/v2/`, `mlflow/mlflow.db` + `mlflow-artifacts/` (MLflow), `reports/` (un informe por ciclo de CT).
+   - Si al abrir un contenedor sale *"no tiene permisos para enumerar los datos"*, pulsar **Cambiar a clave de acceso** (método de autenticación) arriba de la lista.
+2. **(GitHub Actions y MLflow los muestra Cyntia después.)**
+3. **Container Registry · `netguardacr6080fb`** → menú izquierdo **Servicios → Repositorios** → `netguard-ai`: tags `<commit>-m<versión del modelo>` (`acabf71-m1` … `b739cde-m2`, `c3aae51-m2`, `6f26e74-m2`) y `latest`.
+4. **Container App · `netguard-ai`** →
+   - **Información general:** *URL de la aplicación*, estado *En ejecución*, entorno `netguard-env-std`, imagen actual.
+   - **Aplicación → Revisiones y réplicas:** revisión activa (`netguard-ai--0000004`, 100 % del tráfico, imagen `6f26e74-m2`); pestaña **Revisiones inactivas**: las anteriores, a las que se puede volver (rollback).
+   - **Aplicación → Escala:** mín. 0, máx. 2 réplicas (escala a cero).
+5. **Log Analytics** → dentro de `netguard-ai`: **Supervisión → Flujo de registro** (logs en vivo del contenedor; recargar la app para ver las peticiones).
+
+No abrir *Claves de acceso*, *Secretos* ni *Variables de entorno* (se proyectarían contraseñas).
 
 ---
 
