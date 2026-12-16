@@ -79,6 +79,7 @@ def main(upload: bool) -> None:
 
     if upload:
         st.upload_dir(MODELS_CONTAINER, "production", PRODUCTION_DIR)
+        st.upload_dir(MODELS_CONTAINER, f"versions/v{version}", PRODUCTION_DIR)  # version history
         st.upload(MODELS_CONTAINER, "mlflow/mlflow.db", path("mlruns/mlflow.db"))
         st.upload(MODELS_CONTAINER, "reports/training_report.json", REPORTS_DIR / "training_report.json")
         print(f"production model v{version} published to {st.backend} storage")
