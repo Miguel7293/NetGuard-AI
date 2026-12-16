@@ -63,7 +63,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
 
    # tráfico normal: una consulta DNS
    curl -s -X POST $URL/api/predict -H 'content-type: application/json' \
-     -d '[{"protocol":"udp","service":"dns","state":"CON","sbytes":132,"dbytes":164,"spkts":2,"dpkts":2}]'
+     -d '[{"protocol":"udp","service":"dns","state":"CON","dur":0.001131,"sbytes":146,"dbytes":178,"spkts":2,"dpkts":2,"sload":516357,"dload":629531,"smeansz":73,"dmeansz":89,"ct_srv_src":5,"ct_srv_dst":5,"ct_dst_ltm":4,"ct_src_ltm":4,"ct_dst_src_ltm":3}]'
 
    # flujo sospechoso: mucho volumen de salida, sin respuesta, estado INT
    curl -s -X POST $URL/api/predict -H 'content-type: application/json' \
@@ -73,7 +73,7 @@ Todos los comandos se ejecutan en **Git Bash** desde la raíz del repo, salvo qu
    curl -s $URL/api/metrics                                     # contadores operativos
    ```
    Respuesta de `/api/predict`: `anomaly_score`, `risk` (1.0 = umbral), `is_anomaly`, `severity` y `model_version`.
-   > Probado solo en local y con el modelo v1 (TestClient): DNS → `risk 0.97, is_anomaly false`; flujo sospechoso → `risk 1.48, is_anomaly true`. Producción sirve **v2**, con otro umbral y otras severidades, así que los valores cambiarán.
+   > Verificado contra producción (modelo v2) el 16-12-2026: consulta DNS real del tráfico demo → `risk 0.19, is_anomaly false, severity normal`; flujo sospechoso → `risk 1.77, is_anomaly true, severity critical`. Ojo: un flujo DNS con pocos campos (sin `dur`, `sload`, contadores `ct_*`) sale como anómalo, porque los campos faltantes se rellenan con 0 y eso no es tráfico típico; usa el ejemplo completo de arriba.
    > **Ensayarlo antes contra producción:** confirmar que el segundo flujo sale como anómalo con el modelo en producción. Si no, buscar una fila con `attack_label` distinto de `normal` en `data/sample/demo_traffic.csv` y usar sus valores.
 
 ## D. Demo 2: CI y CD (Cyntia)

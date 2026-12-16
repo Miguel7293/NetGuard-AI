@@ -180,7 +180,7 @@ Cada integrante domina su parte de la exposición **y** una sección del informe
 3. **Swagger (≈ 40 s).** Abrir `/docs` → `POST /api/predict` → *Try it out* → *Execute*.
    > The API is documented automatically with OpenAPI, so any system, for example a SIEM, can integrate with it. Each flow returns an anomaly score, the risk, whether it is an anomaly, the severity and the model version.
 4. **curl (≈ 1 min).** Terminal: los `curl` de la sección C del checklist.
-   > From the command line: a normal DNS query gets a low risk, so no alert; a flow that sends a megabyte with no response gets a higher risk and is flagged. And `/api/model` shows the metadata of the production model: type, hyper-parameters, threshold and metrics.
+   > From the command line: a normal DNS query gets a risk of about 0.2, below the threshold, so no alert; a flow that sends a megabyte with no response gets a risk of about 1.8, so it is flagged as **critical**. And `/api/model` shows the metadata of the production model: type, hyper-parameters, threshold and metrics.
 
 > *Plan B:* si la app no responde, usar `http://localhost:8000` (`uvicorn app.main:app`) o las capturas (checklist, sección H).
 
